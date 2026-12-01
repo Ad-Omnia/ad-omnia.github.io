@@ -408,6 +408,18 @@ The Fogos.pt history and the ICNF records overlap for fires since 2018. ICNF is 
 | INE Census 2021 (BGRI) | Population per small statistical area | CC BY 4.0, INE | 2 |
 | Land use (COS 2018, also in Cross-Forest RDF) | Land cover | CC BY 4.0, DGT | 3 |
 
+### Official statistics that ground the mock layer
+
+Added on 1 December 2026. No open dataset gives road accidents, medical emergencies or the fleet event by event, so the mock layer and the simulation are sized and shaped by these totals instead (see [Training dataset](../ms4-transition/training-dataset.md#the-mock-layer) and [Simulation](../ms4-transition/simulation.md)).
+
+| Dataset | What it has | Period | License |
+| --- | --- | --- | --- |
+| ANSR road accidents with casualties, by municipality, through INE ([indicator 0008639](https://www.ine.pt/xportal/xmain?xpid=INE&xpgid=ine_indicadores&indOcorrCod=0008639), and 0002131 for 2013) | Accidents with casualties per municipality and year | 2013 to 2024 | CC BY 4.0, INE |
+| INEM CODU activity, SNS transparency portal ([atividade-gripe-inem](https://transparencia.sns.gov.pt/explore/dataset/atividade-gripe-inem/)) | Emergency calls answered per day, whole country | 2012 to today | Open data of the SNS transparency portal; attribution required, terms to be confirmed |
+| Hospital emergency visits, SNS transparency portal ([atendimentos-por-tipo-de-urgencia-hospitalar-link](https://transparencia.sns.gov.pt/explore/dataset/atendimentos-por-tipo-de-urgencia-hospitalar-link/)) | Monthly emergency visits per hospital, with its location | 2014 to 2019 used | Open data of the SNS transparency portal; attribution required, terms to be confirmed |
+| INEM, [Relatório Meios de Emergência Médica 2022](https://www.inem.pt/wp-content/uploads/2023/07/Relatorio-Meios-de-Emergencia-Medica-2022_VFF_17072023.pdf) and [Relatório CODU e Meios 2024](https://www.inem.pt/wp-content/uploads/2025/12/Relatorio-CODU-e-Meios-2024_-VF_Assinado.pdf) | Emergency units per region, activations per unit type, response times | 2022, 2024 | Published reports: figures cited with their source, no data copied |
+| [Study of the fire brigades' operational network](https://comum.rcaap.pt/server/api/core/bitstreams/27aa09b6-4167-43c1-ab77-dc59a6fdc601/content) (RCAAP) | Number of fire brigades, minimum fleet under Portaria 974/2009 | 2018 to 2020 | Academic publication: figures cited with their source |
+
 ### Other sources in this document
 
 | Source | Historical data | Decision |
@@ -431,7 +443,9 @@ Every source used to train a model must be credited in the model's documentation
 - "Source: IPMA and IDL" for the long series
 - "NASA FIRMS", with the citation and disclaimer link that FIRMS requires
 - "Carta Administrativa Oficial de Portugal (CAOP), Direção-Geral do Território, CC BY 4.0"
-- "Source: INE, Statistics Portugal, CC BY 4.0"
+- "Source: INE, Statistics Portugal, CC BY 4.0", including the ANSR road accident statistics it publishes
+- "Source: SNS, Portal da Transparência" for the INEM CODU activity and the hospital emergency visits
+- "Source: INEM, Relatório Meios de Emergência Médica 2022" for the emergency units behind the simulated fleet
 
 CC BY 4.0 also requires saying when the data was changed. Our pipeline cleans and aggregates every source, so the model documentation must say so.
 

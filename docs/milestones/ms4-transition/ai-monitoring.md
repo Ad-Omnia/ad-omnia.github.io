@@ -25,8 +25,9 @@ In the private application, **Monitorização da IA** (sidebar or command palett
 | Part of the page | What it shows |
 | --- | --- |
 | Status | Alerts and warnings of the last 30 days, what could not be checked and why, and whether retraining is suggested |
+| Models in production | Which snapshot answers the forecasts, who promoted it and when; per occurrence-risk type, whether the model or the historical rate is served and why, whether its probabilities are calibrated, and its scores on its own test days (skill over the historical rate, forecast over observed, seasons in which it wins, AUC) |
 | Key figures | Skill over the baseline, calibration error, share of failed requests to the AI service, inputs that changed |
-| 01 Forecast accuracy | Per monitor, model and horizon: forecasts compared, Brier score, baseline, skill, AUC and hit rate, and the Brier score over time next to the baseline |
+| 01 Forecast accuracy | Per monitor, model and horizon: forecasts compared, Brier score, baseline, skill, AUC and hit rate, and the Brier score over time next to the baseline. One line per monitor with its own counts; how each kind of forecast is compared opens on request. With nothing compared yet, how many forecasts are waiting and when they will be (right after the database is emptied, none has been) |
 | 02 Reliability | A reliability diagram (forecast against what happened) and the hit rate per level of confidence |
 | 03 Input data | Per variable, the Population Stability Index (PSI) against the training fires, and the mean in training against the recent mean |
 | 04 AI service | Requests, errors and response time per period and per endpoint, and the latest errors |
@@ -97,7 +98,11 @@ The variables are the maximum temperature, minimum relative humidity, maximum wi
 
 For the occurrence risk, the inputs are those of the same-day forecast of each municipality and day (the weather and the month), compared with the municipality-days of the training data of that type. Each monitor names the training data it is compared with.
 
-**Month and hour drift with the season, and that is expected.** The training fires span the whole year, so in winter the month of recent fires is far from the training months. A drift on month or hour alone is never a reason to retrain, so it is raised as a warning only, whatever its size. A drift on the weather is.
+**The recent inputs are compared with the same months of the training data.** The training data span the whole year, so November weather set against all of it would always read as drift, and the season would raise alerts every autumn and spring. When the months of the recent inputs are known (they always are), the AI service compares them only with the training rows of those months: a normal November reads as stable, a November heatwave still as drift. The months compared are in the answer (`reference_months`).
+
+**Drift is judged only over at least 7 days of forecasts** (`MONITORING_DRIFT_MIN_DAYS`). The 278 municipalities of one day share that day's weather: a day of forecasts is a few days of weather, not 1 112 independent values. Until the forecasts cover 7 different days, the page says there are too few days to judge, and raises nothing. This matters most right after the database is emptied.
+
+**Month and hour drift with the season, and that is expected.** A drift on month or hour alone is never a reason to retrain, so it is raised as a warning only, whatever its size. A drift on the weather is.
 
 ## Flags
 
@@ -122,7 +127,7 @@ The page suggests a retrain when there is an accuracy or a drift alert. The team
 **Retrain when any of these holds:**
 
 1. **The model no longer beats the baseline.** An accuracy alert (skill below 0 over at least 30 compared forecasts in 30 days) for any horizon. If it holds for one horizon only, look at that horizon first: the 6 hour forecast is the hardest and the first to fall.
-2. **The weather inputs have changed significantly.** A drift alert (PSI of 0.25 or more) on temperature, humidity, wind or precipitation, over at least 30 incidents. The model is answering for weather it did not learn from.
+2. **The weather inputs have changed significantly.** A drift alert (PSI of 0.25 or more) on temperature, humidity, wind or precipitation, against the same months of the training data, over at least 30 forecasts and 7 days. The model is answering for weather it did not learn from.
 3. **The probabilities stay wrong.** A calibration warning in two 30-day periods in a row. A single period can be one unusual week of fires.
 4. **A fire season has ended.** Once a year, after the critical period of rural fires (from October), with that season's fires and weather in the dataset. This also brings in the history of resources the Fogos.pt plugin keeps for each incident, which the next models need.
 5. **A source the model learned from has changed** (a new source, a source that stopped, a change in how a source reports). The training data no longer looks like what arrives.
@@ -147,7 +152,7 @@ The page suggests a retrain when there is an accuracy or a drift alert. The team
     ```
 
     The CoreAPI repositories read the tables, the AI Client sends them, and the AI service builds the dataset and trains the models. The models are evaluated on their test days as part of the training (`model_metrics` in the snapshot status). A trained model stays in its snapshot and is not used yet.
-2. **Check the results before relying on them.** The new model has to beat the baseline on its test days by the margins of the [model evaluation](training-dataset.md) (0.01 of AUC, or 2% of an error), and must not do worse than the model it replaces on the same test. Both can be scored again with one command each: `python -m dataset.model --dataset <snapshot>/dataset` and `python -m dataset.fire_progression --dataset <snapshot>/dataset`.
+2. **Check the results before relying on them.** The new model has to beat the baseline on its test days by the margins of the [model evaluation](training-dataset.md) (0.01 of AUC, or 2% of an error), and must not do worse than the model it replaces on the same test. For the occurrence risks, read the **Probabilities** table of `evaluation.md` too: the probabilities are recalibrated on the validation days, and a type is served by its model only if, calibrated, it beats the historical rate by at least 2% in Brier score and in 3 of the 4 seasons (otherwise the platform serves the historical rate and says so). Both can be scored again with one command each: `python -m dataset.model --dataset <snapshot>/dataset` and `python -m dataset.fire_progression --dataset <snapshot>/dataset`. A snapshot trained before the calibration existed is brought up to date without training it again: `python -m dataset.recalibrate --snapshot <snapshot>`, then promote it again.
 3. **Promote it, or leave it out.** Only a promoted model answers forecasts. If it passed step 2, promote it with the `ai_model_admin` tool (no network, no token) and restart the AI service:
 
     ```bash
@@ -168,6 +173,7 @@ The AI service checks the promoted files against their recorded hashes before it
 - **The outcome is only as good as the end dates.** An incident a source never closes counts as still open.
 - **The response times are seen from the CoreAPI**, the AI service's only caller. They include the network between the two.
 - **The input drift covers the raw weather, the hour and the month.** The fire weather indices and the terrain are computed inside the AI service and are not stored with each forecast.
+- **After the database is emptied, nothing can be judged for a while.** Every stored forecast goes with it: the first incident forecasts are compared about 4 hours after they are made (a 1 hour horizon and 3 hours of grace), the first occurrence forecasts the next day at 03:00, and the drift after 7 days of forecasts. Until then the page says so; it does not mean the forecasts are wrong.
 - **Occurrence outcomes depend on the sources' coverage.** A day a source did not report counts as a day with no incident in every municipality.
 - **Forecasts of counts and amounts have no monitor yet.** Every monitor today scores a probability against a yes or no outcome; arrivals, durations or areas would need a monitor with their own scores.
 - **The call log has no retention yet.** It grows with the forecasts, a few rows an hour per open incident.
@@ -182,7 +188,8 @@ The AI service checks the promoted files against their recorded hashes before it
 | Scores (Brier, log loss, AUC, calibration) | `core_api/app/business/domain/forecast_scores.py` |
 | The monitors (one per kind of forecast) | `core_api/app/business/services/monitors.py` |
 | Accuracy, operations, drift and flags | `core_api/app/business/services/monitoring.py` |
-| Endpoints | `GET /api/ai/monitoring/monitors`, `/accuracy`, `/operations`, `/drift`, `/flags`; `accuracy` and `drift` take `monitor` |
+| Endpoints | `GET /api/ai/monitoring/monitors`, `/accuracy`, `/operations`, `/drift`, `/flags`, `/models`; `accuracy` and `drift` take `monitor` |
+| Models in production | `GET /models`, `ai_service/app/models_info.py` |
 | Call log | `ai_call_log`, written by the AI Client (`core_api/app/persistence/ai_client.py`) |
 | Drift against the training data | `POST /monitoring/drift`, `ai_service/app/monitoring.py` |
 | Dashboard | `frontend-private/src/sections/aiMonitoring/` |

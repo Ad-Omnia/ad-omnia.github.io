@@ -12,7 +12,8 @@ description: How the training datasets for the predictive models are built from 
 ## Summary
 
 - **Real data first, mock only for what no dataset has.** Rural fires (forest fires and agricultural fires, as separate types), urban fires (with the vehicles and people sent), floods with victims or damage, the municipality boundaries, the weather and the population are real, from open datasets. The occurrences and the resources sent that the Fogos.pt connector plugin collects are real too. Road accidents, medical emergencies and most floods, the fleet, escalation and travel times have no open event-level history, so only those are mock. Every row says which it is (`data_origin`).
-- **A forecast is never made from mock data.** Mock rows show how a method behaves and are evaluated, but the AI service serves no forecast from them: a type whose history is mock (medical emergencies, road accidents, floods for the occurrence risk) is answered "not ready", and an incident forecast uses the real incidents of its type only.
+- **The mock rests on official statistics.** Road accidents follow the accidents with casualties of each municipality and year (ANSR, published by INE). Medical emergencies follow INEM's emergency calls of each day and each municipality's share of hospital emergency visits (SNS). Floods follow where real floods happened and the rain. The mock fills only the days before a real feed starts.
+- **A forecast from mock data is labelled and must earn its place.** A type whose history is mock is forecast only from mock grounded in official statistics, and its model is served only when it beats the historical rate on days it has not seen, like any other. The COP then says it was trained on simulated data. Medical emergencies are left out of the occurrence risk: their mock keeps a sample of INEM's activity, so its daily rate is not the real one. An incident forecast uses the real incidents of its type only.
 - **Not only fires.** The platform covers emergencies in general. The datasets and models are built per incident type from whatever types the data holds, so a new type needs data, not new code. Fires happen to be where open data exists.
 - **Several datasets, one per prediction.** The recommendation engine needs [six predictions](resource-allocation.md#predictions): arrivals, joint scenarios, escalation, on-scene duration, units needed and travel-time correction. The build writes one table for each, next to the original fire-risk panel (one row per municipality and day).
 - **Rebuilt by one script.** `ai_service/dataset` in the private backend repository rebuilds everything from a saved snapshot. Every cleaning step is documented there, with how many rows it changed.
@@ -27,10 +28,13 @@ description: How the training datasets for the predictive models are built from 
 | Municipalities | CAOP 2025, DGT | Real | `zone`, `zone_boundary` |
 | Daily weather | Open-Meteo, ERA5 reanalysis | Real | `observation` |
 | Resident population per municipality | INE Census 2021 | Real, used only to place the mock | Context file beside the snapshot |
+| Road accidents with casualties per municipality and year, 2013 to 2024 | ANSR, published by INE (indicators 0008639 and 0002131) | Real totals, used to size and place the mock | Context file beside the snapshot |
+| Emergency calls per day, 2012 on | INEM CODU, SNS transparency portal (`atividade-gripe-inem`) | Real totals, used to shape the mock by day | Context file beside the snapshot |
+| Hospital emergency visits per hospital, 2014 to 2019 | SNS transparency portal (`atendimentos-por-tipo-de-urgencia-hospitalar-link`) | Real totals, used to split the mock over municipalities | Context file beside the snapshot |
 | Vehicles and people sent to rural fires | Fogos.pt history from 2018, under the project's API key (see Licenses below) | Real | Global database |
 | Floods with victims or damage, 2013 to 2019 | [DISASTER database](https://doi.org/10.5281/zenodo.7117037), University of Lisbon (CC BY 4.0) | Real, 39 floods | Global database |
 | Occurrences of every type and the resources sent to them (people, vehicles, aircraft), since November 2026 | Fogos.pt connector plugin | Real, 491 occurrences and 1,012 resource reports | Global database |
-| Road accidents, medical emergencies, most floods | No open event-level history | Mock, in proportion to the population, the weather and the season | |
+| Road accidents, medical emergencies, most floods | No open event-level history | Mock, sized and shaped by the official totals above | |
 | Fleet, assignments, travel times, escalation | No open dataset | Mock | |
 
 The historical datasets, their licenses and the attribution each requires are in [Data source licenses](../ms3-construction/data-source-licenses.md#13-historical-data-for-training).
@@ -78,22 +82,24 @@ Run on 28 November 2026, for 1 January 2013 to 28 November 2026, through the pla
 | Municipalities (mainland) | 278 |
 | Days | 5,081 |
 | Fire-risk rows (municipality and day) | 1,412,518 |
-| Incidents in the dataset | 1,202,470 (244,575 real, 957,895 mock) |
+| Incidents in the dataset | 1,202,506 (244,611 real, 957,895 mock) |
 | Arrivals rows (municipality, day and type) | 8,143,454 |
 
 **How the models are judged.** The days are split in three, in time order and never at random: a model learns from the first 60% of the days, the next 20% only decide when training stops, and the last 20% (the test) give the numbers below. Neither the model nor the choice of when to stop saw the test days. Each model is scored next to a simple baseline on the same test days. The baseline uses no weather: for the risk of an incident it is the share of days with one in that municipality and month, smoothed towards the national share; for arrivals, the rate of the municipality, type and month; for duration and units, the median or mean of the incident type and severity; for burnt area, the median of the month; for a large fire, the share of large fires in that municipality and month. It is fitted on every day before the test, so it has the most recent data a baseline could have.
 
 Each prediction has one metric: AUC for the risks, because their use is to rank municipalities and days (higher is better); Poisson deviance for counts and mean error for durations and areas (lower is better). A model is called better than its baseline only when the gap passes 0.01 of AUC or 2% of an error. One command trains and evaluates everything again: `python -m dataset.model --dataset <snapshot>/dataset`.
 
+**AUC alone is not enough for a risk shown as a percentage.** It says whether riskier days are ranked above calmer ones, not whether "26%" means 26%; across a whole year the season does much of the ranking by itself. So the occurrence risks are also judged as probabilities, on the same test days: Brier skill over the historical rate of the municipality and month (overall and per season), forecast over observed, calibration error, and AUC inside the same month. They are recalibrated on the validation days, and served from the model only when, calibrated, they beat the historical rate by at least 2% and in 3 of the 4 seasons (see [occurrence risk](occurrence-risk.md#how-it-is-computed)). These scores are the **Probabilities** table of `evaluation.md`, next to the table below.
+
 The baseline and these metrics are the team's proposal and are still to be agreed with the advisors.
 
-**Results on the test days** (8 February 2024 to 10 November 2026 for the occurrence risks; urban fires: 6 January 2021 to 31 December 2022, the last years of their archive). The occurrence risks learn up to 10 November 2026 (`--occurrence-until`), where the mock layer ends: past that day the mock types would look like a sudden drop of incidents. The tables of single fires (burnt area, large fire) only have days with a fire, so their test starts on 23 December 2023.
+**Results on the test days** (24 February 2024 to 30 November 2026 for the occurrence risks; urban fires from 14 January 2021; occurrence risks from snapshot 20261201T130345Z, 1 December 2026). The mock of each type now stops where its real feed starts (road accidents on 21 November 2026, floods on 19 November), so the occurrence risks learn up to the end of the snapshot without a sudden drop of incidents. The tables of single fires (burnt area, large fire) only have days with a fire, so their test starts on 23 December 2023.
 
 | Prediction | Real or mock | Metric | Model | Baseline | Against the baseline | Quarters ahead |
 | --- | --- | --- | --- | --- | --- | --- |
-| Risk of a forest fire, by municipality and day | Real | AUC | 0.867 | 0.801 | Better | 12 of 12 |
-| Risk of an agricultural fire | Real | AUC | 0.845 | 0.794 | Better | 12 of 12 |
-| Risk of an urban fire | Real | AUC | 0.800 | 0.794 | No clear difference | 8 of 8 |
+| Risk of a forest fire, by municipality and day | Real | AUC | 0.858 | 0.803 | Better | 12 of 12 |
+| Risk of an agricultural fire | Real | AUC | 0.838 | 0.795 | Better | 12 of 12 |
+| Risk of an urban fire | Real | AUC | 0.798 | 0.793 | No clear difference | 9 of 9 |
 | Arrivals, real incident types | Real | Poisson deviance | 0.174 | 0.243 | Better | |
 | On-scene duration, real incidents | Real | Mean error, hours | 1.29 | 1.32 | Better, by little | |
 | Burnt area of a rural fire | Real | Mean error, hectares | 20.02 | 20.04 | No clear difference | 13 of 13 |
@@ -102,11 +108,14 @@ The baseline and these metrics are the team's proposal and are still to be agree
 | People needed, 90th percentile (the number to plan for) | Real | Pinball loss | 1.094 | 1.139 | Better | |
 | Ground vehicles needed, median and 90th percentile | Real | Pinball loss | 0.501 / 0.353 | 0.512 / 0.363 | Better | |
 | An aircraft is sent | Real | AUC | 0.541 | 0.547 | No clear difference | |
-| Risk of floods, road accidents, medical emergencies, escalation | Mock | | Shows how the method behaves only. Never served | | | |
+| Risk of a flood | Mock grounded in official statistics | AUC | 0.927 | 0.849 | Better, on mock test days. Served, labelled as trained on simulated data (Brier skill +26.7%) | 12 of 12 |
+| Risk of a road accident | Mock grounded in official statistics | AUC | 0.828 | 0.826 | No clear difference: the historical rate is served | 12 of 12 |
+| Risk of a medical emergency | Mock grounded in official statistics | AUC | 0.818 | 0.816 | No clear difference. Not forecast: the mock is a sample of INEM's activity | 12 of 12 |
+| Escalation | Mock | AUC | 0.764 | 0.766 | No clear difference. Never served | 2 of 12 |
 
 What the numbers say:
 
-- **Forest and agricultural fire risk and arrivals beat the baseline**, in every quarter of the test. The forest fire model is also better calibrated (Brier score 0.038 against 0.043). Agricultural fires, a type of their own since this build, behave like forest fires: weather and recent activity carry them.
+- **Forest and agricultural fire risk and arrivals beat the baseline**, in every quarter of the test. As raw probabilities, though, both said too much (forest fire 1.25 times what happened, agricultural fire 1.32 times); recalibrated on the validation days they say 1.02 and 0.91 times, and their Brier skill over the historical rate is 12.4% and 2.7%, positive in every season. Agricultural fires, a type of their own since this build, behave like forest fires: weather and recent activity carry them.
 - **Urban fire risk is no better than the baseline.** Without weather-driven causes, urban fires are close to a constant rate by month, which is what the baseline already is.
 - **The exact burnt area is not predictable with these data, but whether a fire becomes large is.** Predicting hectares ties with the baseline; "will this fire burn 10 hectares or more?" gives a model clearly ahead, in every quarter (the incident forecasts of the [Prediction API](prediction-api.md) use the ICNF definition of a large fire, 100 hectares).
 - **The resources an incident needs** (people, ground vehicles, aircraft) are learned from 66,215 real reports of rural and urban fires. People and vehicles beat the median of the type and severity, the plan-for number most of all. Aircraft do not: they went to 0.55% of the incidents of the test days, and nothing known when an incident starts says which ones. Floods, road accidents and the other types the plugin reports have too few reports for the model: the forecast gives what was sent to their real incidents, and says so.
@@ -147,14 +156,14 @@ The platform is not only for fires, so open data for other kinds was searched (1
 | Kind | What exists | Used |
 | --- | --- | --- |
 | Urban fires | ANEPC archive 2013 to 2022, published in Scientific Data (CC0) | Yes |
-| Road accidents | ANSR publishes totals and indices by region and year, not events. Lisbon's open data portal answers automated requests with a bot check (28 November 2026) | Totals set the size of the mock. The plugin's road accidents since November 2026 are real |
-| Medical emergencies | INEM publishes yearly totals, about 1.5 million occurrences in 2025, not events by municipality | Totals set the size of the mock |
+| Road accidents | ANSR publishes, through INE, the accidents with casualties of each municipality and year, not events. Lisbon's open data portal answers automated requests with a bot check (28 November 2026) | Municipality and year totals set the mock. The plugin's road accidents since November 2026 are real |
+| Medical emergencies | INEM publishes its emergency calls per day for the whole country, and the SNS the emergency visits of each hospital, not events by municipality | Daily calls and hospital shares set the mock |
 | Floods and landslides | DISASTER database of the University of Lisbon, 1865 to 2020, only events with victims or damage (CC BY 4.0) | Floods from 2013 (39), since 28 November 2026. Sparse, so they complement the mock. Landslides have no platform type |
 | Other ANEPC occurrences | The Scientific Data paper states there is no open history, only the daily occurrences online | No |
 | Maritime rescue | Search-and-rescue regions only. Accident records are on request | No |
 | Earthquakes, weather warnings, Madeira occurrences | Available through the Fogos.pt API | Candidates, not loaded yet |
 
-The ingestion has to bring in what no open dataset gives: the agencies' own records of these kinds, through plugins or manual import. Until then they are mock, sized by the published totals.
+The ingestion has to bring in what no open dataset gives: the agencies' own records of these kinds, through plugins or manual import. Until then they are mock, sized by the published totals. The fleet used by the [simulation](simulation.md) is grounded the same way, in INEM's network and the fire brigades' minimum fleet.
 
 ## Fire danger indices
 
@@ -187,22 +196,22 @@ The text description of each incident is never used, because it can describe a p
 
 ## The mock layer
 
-The mock follows its context instead of a flat random rate:
+The mock follows official statistics where they exist, and its context otherwise:
 
-- **How many.** Yearly national counts of the order of magnitude seen in Portugal, as placeholders until ANEPC, ANSR and INEM statistics are loaded, spread over the municipalities.
-- **Where.** More in populous municipalities (INE population), and fire engines and helicopters based where the real fires are most frequent.
+- **How many road accidents, and where.** The accidents with casualties of each municipality and year (ANSR, through INE), spread over the days with the weekday profile of road accidents (more on Fridays) and the rain. Every municipality of the mainland is matched; island municipalities are left out, since some share a name with mainland ones.
+- **How many medical emergencies, and when.** INEM's emergency calls of each day give the real day-to-day variation: season, weekday, heat waves, cold spells and epidemics. Each municipality gets its share of the country's hospital emergency visits (2014 to 2019, before the 2024 reorganisation counted some hospitals twice), each hospital's visits split over its nearest municipalities by population. To keep the dataset small, the mock keeps a sample (about 30,000 a year); simulations scale it back to INEM's 1.3 million ambulance activations of 2022.
+- **Where floods happen.** Weighted by the real floods of each municipality (DISASTER and Fogos.pt), and on days with rain.
+- **Only before the real data.** For each type, the mock stops on the first day a real feed covers at least a fifth of the days, so mock never overlaps real records.
 - **Where exactly.** On a built-up place of the municipality, taken from the location of a real urban fire (a street or a building), and always inside the municipality's boundary: nothing lands in the sea or in a neighbouring municipality.
-- **Predictable scenarios.** A few recurring events at one fixed place, so a model has patterns it can learn and the predictions can be checked by eye: an accident at the same junction every morning, a motorway crash every Friday night, a flood at the same riverside spot after heavy rain, a clinic emergency every weekday at noon. They are labelled with their name.
-- **When.** By season, day of the week and hour of the day for each type. Floods follow the rain of the day and of the three days before. Road accidents rise with rain and on Fridays. Medical emergencies rise with heat.
 - **How bad.** More units for more severe incidents. Escalation is more likely with strong wind for structure fires and with heavy rain for floods.
 
-The incident types, severities and unit types of the mock layer are placeholders, because the team has not agreed the real values yet.
+When the mock is grounded, the fixed teaching scenarios of earlier builds (an accident at the same junction every morning and similar) are turned off: they would put invented patterns into a model that is now served. The incident types, severities and unit types of the mock layer are placeholders, because the team has not agreed the real values yet.
 
 ## Limitations
 
 - **History depends on the source.** Rural fires go back to 2001 and are loaded to November 2026. Urban fires cover 2013 to 2022. The Fogos.pt history loaded here runs from January 2018 to 9 September 2024 and holds rural fires only (the download asked for wildfires only, and was stopped when the service limited the requests: the rest needs the service's agreement to a bulk download), so the vehicles and people sent are known for rural fires from 2018 only, and for 25% of them after matching.
 - **What was reported, not what happened.** The data records occurrences that were reported and dispatched. Small fires that were never reported, or were recorded under another type, are missing. Urban fire coordinates are marked as not exact for about 7% of events.
-- **Most of the mock cannot be validated.** Road accidents, medical emergencies, floods, the fleet, escalation and travel times have no real data here. Their models only show that the method works. Real validation needs the agencies' records.
+- **The mock is checked against totals, not events.** Road accidents and medical emergencies match the official totals by municipality, year and day, but where and when each one happened is invented. A model trained on it learns the official patterns, not real incidents, and is labelled as such. Escalation and travel times have no real data at all. Real validation needs the agencies' records.
 - **No real assignments.** The open urban fire data and Fogos.pt say how many vehicles and people were sent, not which units. For rural fires before 2018 the units sent are unknown: the ICNF does not record resources.
 - **Occurrences, not all emergencies.** Medical emergencies handled only by INEM and police occurrences are not in the open data, and as specialist data they stay out of this dataset anyway.
 - **Fewer fires over time.** The number of fires fell by about two thirds between the 2000s and the 2020s. Prevention, land use and how small fires are recorded all changed, and the data cannot tell these apart. The build starts in 2013, so it still spans part of this fall. The activity of the previous 7 and 30 days follows the trend in part, but the period is not yet modelled as a trend of its own.
