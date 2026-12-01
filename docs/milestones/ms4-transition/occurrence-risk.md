@@ -24,17 +24,19 @@ description: The risk level of every municipality for today and the next days, t
 
 ## How it is computed
 
-The model is the occurrence risk model of the [training dataset](training-dataset.md): the chance of at least one incident of the type by municipality and day. On its test days (February 2024 to November 2026, days it never saw), the forest fire model ranks the days well (AUC 0.867 against 0.801 for the historical rate, and 0.826 inside the same month, so not only because of the season), and its probabilities mean what they say once calibrated: on average it forecasts 1.02 times what happens, and its Brier score is 12.4% better than the historical rate of the municipality and month, in every season (winter 18.1%, spring 14.0%, summer 11.2%, autumn 14.1%).
+The model is the occurrence risk model of the [training dataset](training-dataset.md): the chance of at least one incident of the type by municipality and day. On its test days (February 2024 to November 2026, days it never saw), the forest fire model ranks the days well (AUC 0.858 against 0.803 for the historical rate, and 0.811 inside the same month, so not only because of the season), and its probabilities mean what they say once calibrated: on average it forecasts 1.03 times what happens, and its Brier score is 11.2% better than the historical rate of the municipality and month, in every season (winter 15.9%, spring 12.3%, summer 10.4%, autumn 12.1%). Figures from snapshot 20261201T130345Z (1 December 2026).
 
-**Its probabilities are calibrated.** The raw model said about 25% too much (days forecast at 24% had a fire 19% of the time), which AUC does not show. The training fits a Platt calibration on the validation days (two numbers, monotone, so the order of the days does not change) and the AI service applies it before answering. On the test days it brings forecast over observed from 1.25 to 1.02, and the calibration error from 0.012 to 0.003. The calibrated model answers as `occurrence-risk-lgbm-v2`; the raw one was `v1`, and the AI monitoring judges only the version in production, keeping the older one as history. A new promotion issues the day's forecast again at once.
+**Its probabilities are calibrated.** The raw model said about 25% too much (days forecast at 24% had a fire 19% of the time), which AUC does not show. The training fits a Platt calibration on the validation days (two numbers, monotone, so the order of the days does not change) and the AI service applies it before answering. On the test days it brings forecast over observed from 1.24 to 1.03, and the calibration error from 0.012 to 0.002. The calibrated model answers as `occurrence-risk-lgbm-v2`; the raw one was `v1`, and the AI monitoring judges only the version in production, keeping the older one as history. A new promotion issues the day's forecast again at once.
 
-**A type is answered by its model only when the model is worth it.** Calibrated, it must beat the historical rate of the municipality and month by at least 2% in Brier score on its test days, and in at least 3 of the 4 seasons, with at least 50 days with an occurrence to judge it, on real data only. Otherwise the platform answers with the historical rate, and says so. Today that gives:
+**A type is answered by its model only when the model is worth it.** Calibrated, it must beat the historical rate of the municipality and month by at least 2% in Brier score on its test days, and in at least 3 of the 4 seasons, with at least 50 days with an occurrence to judge it. A type with no real event-level history (floods, road accidents) is judged the same way on its mock grounded in official statistics (see [Training dataset](training-dataset.md#the-mock-layer)), and when it passes, the COP says the model was trained on simulated data. Otherwise the platform answers with the historical rate, and says so. Medical emergencies are not forecast: their mock is a sample of INEM's activity, so its daily rate is not the real one. Today that gives:
 
 | Type | Answered by | Skill over the historical rate (calibrated) | Forecast ÷ observed |
 | --- | --- | --- | --- |
-| Forest fire | The model, calibrated | +12.4%, 4 of 4 seasons | 1.02 |
-| Agricultural fire (`fire`) | The model, calibrated | +2.7%, 4 of 4 seasons | 0.91 |
-| Urban fire | The historical rate | +0.3% (the model adds nothing) | 1.05 |
+| Forest fire | The model, calibrated | +11.2%, 4 of 4 seasons | 1.03 |
+| Agricultural fire (`fire`) | The model, calibrated | +2.5%, 4 of 4 seasons | 0.91 |
+| Urban fire | The historical rate | +0.3% (the model adds nothing) | 1.08 |
+| Flood | The model, calibrated, trained on simulated data | +26.7% on mock test days, 4 of 4 seasons | 0.98 |
+| Road accident | The historical rate, from simulated data | +1.1% (short of 2%) | 0.95 |
 
 The levels and the scores of every type are in the **Probabilities** table of the training's `evaluation.md`, and in the AI monitoring page (Models in production).
 
