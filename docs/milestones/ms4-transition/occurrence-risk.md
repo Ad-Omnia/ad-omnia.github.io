@@ -60,7 +60,19 @@ The AI service turns the weather into the same inputs as the training dataset (d
 | `factors` | The effect of each group of inputs on this forecast, largest first |
 | `weather`, `weather_day` | The weather inputs used, and the day they come from |
 
-**Levels.** The cut-offs between the levels are the 50th, 80th, 95th and 99th percentiles of the model's forecasts on the validation days. Half of the municipality-days of that period are reduced and the top 1% maximum. They are fixed at training and saved with the model, with the share of municipality-days that had a fire at each level on the test days. A level is only useful if that share grows with it.
+**Levels.** A level says how the day compares with what is usual for that municipality and month, not how large the chance is. Against the usual rate: under 0.8 times is reduced, up to 1.25 times moderate (as usual), then high, very high from twice and maximum from four times. A forecast in the lower half of all municipality-days stays at moderate at most, since four times a negligible chance is still negligible. A type answered with its usual rate has no level: the usual rate says nothing about the day.
+
+Until 1 December 2026 the levels were cut-offs on the chance itself (the 50th, 80th, 95th and 99th percentiles of the validation forecasts). That painted the largest municipalities at the top every day, for every type: Sintra has an 87% chance of at least one road accident on any day, and a 55% chance of an urban fire, simply because it is large. The level then measured the size of the municipality, not the danger of the day.
+
+On the test days the new levels mean what they say (snapshot 20261201T130345Z, share of municipality-days with an occurrence, against their usual rate):
+
+| Level | Forest fire: happened | Usual | Agricultural fire: happened | Usual |
+| --- | --- | --- | --- | --- |
+| Reduced | 3.0% | 7.5% | 1.5% | 3.0% |
+| Moderate | 5.5% | 6.0% | 2.1% | 2.0% |
+| High | 14.5% | 9.8% | 4.8% | 3.0% |
+| Very high | 15.3% | 6.6% | 4.4% | 1.5% |
+| Maximum | 16.9% | 2.5% | 4.6% | 0.5% |
 
 **Factors.** The contribution of each input to the forecast (SHAP values from LightGBM, on the log-odds scale), grouped as:
 
@@ -98,8 +110,8 @@ The COP colours each municipality by its level for the selected day. Choosing a 
 - **The days ahead use today's history.** The recent-incident inputs are those of the day the forecast is issued: tomorrow's history does not exist yet.
 - **The weather points are the nearest to the municipality's centre.** Training used the point nearest to the municipality's incidents, so in large municipalities the two can differ.
 - **Fires only, for now.** Forest, agricultural and urban fires have real history; the other types have mock history only (see [training dataset](training-dataset.md)), and a forecast is never made from mock data: asked for one of them, the AI service answers it is not ready. In the COP the panel lists the incident types of the risk history and says so for those. A type is added by listing it in `RISK_FORECAST_TYPES` once its model is trained on real data.
-- **The levels are relative.** They rank a municipality-day against the calibrated forecasts of the validation period: "high" or above is among the riskiest 20% of municipality-days of the year. They are not the IPMA's official fire danger thresholds, and the COP says so. On the test days they order the days well: a forest fire followed 0.6% of "reduced" days, 3.8% of "moderate", 11.2% of "high", 30.2% of "very high" and 65.3% of "maximum".
-- **The level cut-offs and the percentiles are the team's proposal**, still to be agreed with the advisors.
+- **The levels are relative to the municipality.** They say whether the day is unusual there, not how many incidents to expect: a "reduced" day in Sintra can still be more likely than a "maximum" day in a small inland municipality. The chance itself is always shown next to the level. They are not the IPMA's official fire danger thresholds, and the COP says so.
+- **The level bounds (0.8, 1.25, 2 and 4 times the usual) are the team's proposal**, still to be agreed with the advisors.
 
 ## Where it lives
 
