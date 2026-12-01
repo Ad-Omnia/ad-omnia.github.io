@@ -14,7 +14,7 @@ hide:
 <p class="ad-lede">A plugin adds a data source or a module to Ad Omnia without any change to the CoreAPI or the frontend. The plugin only exposes data: the operational picture (COP) draws it with its own components, in the operator's colours. Everything a plugin may read, send and how often is declared in its manifest and enforced by the plugin broker.</p>
 
 <div class="ad-meta" markdown="1">
-<span>**Example:** `backend-plugins/plugins/active-incidents`</span>
+<span>**Example:** `plugins/service/active-incidents` (plugins repo)</span>
 <span>**Contract:** plugin API version 1</span>
 <span>**Last reviewed:** 29/11/2026</span>
 </div>
@@ -80,8 +80,8 @@ A plugin never chooses colours or images: the COP draws its features with the op
 ## 4. Package, upload, see it
 
 ```bash
-cd backend-plugins/plugins/active-incidents
-python -m pytest            # the service and the bundle
+cd plugins/service/active-incidents
+python -m pytest            # tests/: the service and the bundle
 python package.py           # dist/active-incidents-1.0.0.zip
 ```
 
