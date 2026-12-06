@@ -41,7 +41,7 @@ The answer holds one [Prediction](../ms2-elaboration/data-model.md) of type inci
 | Field | Meaning |
 | --- | --- |
 | `incident_id` | As sent |
-| `model_version` | The model that answered (`baseline-outcomes-v1` until a trained model serves this call) |
+| `model_version` | The model that answered (`baseline-outcomes-v2` until a trained model serves this call; v1 gave 0% to an incident older than its history) |
 | `generated_at` | When the forecast was produced |
 | `input_data_timestamp` | The moment of the data it started from (`as_of`) |
 | `input_data` | What it was based on (below) |
@@ -55,7 +55,7 @@ The answer holds one [Prediction](../ms2-elaboration/data-model.md) of type inci
 | `basis` | What the estimate is computed from |
 | `snapshot` | The dataset it was computed from |
 | `scope` | The narrowest group of past incidents with enough history: type, then severity, then zone |
-| `similar_incidents`, `still_open_at_as_of` | Incidents in that group, and how many lasted longer than this one has so far |
+| `similar_incidents`, `still_open_at_as_of` | Incidents in that group, and how many lasted longer than this one has so far. With fewer than 5, the share still open says nothing, so the chance is extrapolated from the longest 10% of the group: exp(−horizon / their mean extra duration), with `confidence_level` 0 and `scope` ending in "extrapolated from the N longest" |
 | `incident_fields` | The request fields that were used |
 | `sources` | `name` and number of `incidents` for each source that reported the similar incidents. The CoreAPI stores them in `prediction_source` |
 | `data_origins` | Real or mock rows among the similar incidents |
@@ -102,7 +102,7 @@ Request: `{"incident_id": "812", "incident_type": "forest_fire", "zone": "30", "
 ```json
 {
   "incident_id": "812",
-  "model_version": "baseline-outcomes-v1",
+  "model_version": "baseline-outcomes-v2",
   "generated_at": "2026-08-01T14:00:03Z",
   "input_data_timestamp": "2026-08-01T14:00:00Z",
   "input_data": {
