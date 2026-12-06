@@ -60,19 +60,29 @@ The AI service turns the weather into the same inputs as the training dataset (d
 | `factors` | The effect of each group of inputs on this forecast, largest first |
 | `weather`, `weather_day` | The weather inputs used, and the day they come from |
 
-**Levels.** A level says how the day compares with what is usual for that municipality and month, not how large the chance is. Against the usual rate: under 0.8 times is reduced, up to 1.25 times moderate (as usual), then high, very high from twice and maximum from four times. A forecast in the lower half of all municipality-days stays at moderate at most, since four times a negligible chance is still negligible. A type answered with its usual rate has no level: the usual rate says nothing about the day.
+**Levels.** A level needs two things, and the lower of the two counts:
 
-Until 1 December 2026 the levels were cut-offs on the chance itself (the 50th, 80th, 95th and 99th percentiles of the validation forecasts). That painted the largest municipalities at the top every day, for every type: Sintra has an 87% chance of at least one road accident on any day, and a 55% chance of an urban fire, simply because it is large. The level then measured the size of the municipality, not the danger of the day.
+- **an unusual day for the municipality**: the chance against the usual rate of that municipality and month. Under 0.8 times is reduced, up to 1.25 times moderate (as usual), then high, very high from twice and maximum from four times;
+- **a high chance**: where the chance falls among the forecasts of all municipality-days of the type (the 50th, 80th, 95th and 99th percentiles of the validation forecasts). For forest fires a chance under 1.8% is reduced, under 6.6% moderate, under 21.5% high, under 48.7% very high, and maximum above.
 
-On the test days the new levels mean what they say (snapshot 20261201T130345Z, share of municipality-days with an occurrence, against their usual rate):
+So a maximum means an incident is likely, and more likely than is usual there. A type answered with its usual rate has no level: the usual rate says nothing about the day.
 
-| Level | Forest fire: happened | Usual | Agricultural fire: happened | Usual |
-| --- | --- | --- | --- | --- |
-| Reduced | 3.0% | 7.5% | 1.5% | 3.0% |
-| Moderate | 5.5% | 6.0% | 2.1% | 2.0% |
-| High | 14.5% | 9.8% | 4.8% | 3.0% |
-| Very high | 15.3% | 6.6% | 4.4% | 1.5% |
-| Maximum | 16.9% | 2.5% | 4.6% | 0.5% |
+Each rule alone gives levels that do not mean what they say:
+
+- **The chance alone** (until 1 December 2026) painted the largest municipalities at the top every day, for every type: Sintra has an 87% chance of at least one road accident on any day, and a 55% chance of an urban fire, simply because it is large. The level measured the size of the municipality, not the danger of the day.
+- **The usual rate alone** (1 to 6 December 2026) put a municipality with a negligible usual rate at the top with a chance of a few percent: on 6 December, Lourinhã was at maximum for forest fires with 2.8% against a usual 0.5%. On the test days a maximum was followed by an occurrence less often than a very high (forest fires 13.8% against 16.1%; road accidents 0.4%).
+
+With both, the share of municipality-days with an occurrence grows with every level, for every type (test days of snapshot 20261206T143645Z):
+
+| Level | Forest fire: happened | Forecast | Usual | Agricultural fire: happened | Forecast | Usual |
+| --- | --- | --- | --- | --- | --- | --- |
+| Reduced | 2.7% | 2.6% | 6.5% | 1.3% | 1.1% | 2.4% |
+| Moderate | 8.2% | 8.9% | 8.6% | 3.6% | 3.4% | 3.3% |
+| High | 19.8% | 21.1% | 13.0% | 7.1% | 6.4% | 4.0% |
+| Very high | 41.4% | 42.3% | 16.1% | 14.8% | 11.9% | 4.5% |
+| Maximum | 66.9% | 62.6% | 11.0% | 27.7% | 19.6% | 3.2% |
+
+Maximum is rare: 151 of the 281,336 forest fire municipality-days of the test (0.05%), and 47 for agricultural fires. Road accidents and medical emergencies never pass high: a busy day for them is never twice the usual.
 
 **Factors.** The contribution of each input to the forecast (SHAP values from LightGBM, on the log-odds scale), grouped as:
 
@@ -110,8 +120,8 @@ The COP colours each municipality by its level for the selected day. Choosing a 
 - **The days ahead use today's history.** The recent-incident inputs are those of the day the forecast is issued: tomorrow's history does not exist yet.
 - **The weather points are the nearest to the municipality's centre.** Training used the point nearest to the municipality's incidents, so in large municipalities the two can differ.
 - **Fires only, for now.** Forest, agricultural and urban fires have real history; the other types have mock history only (see [training dataset](training-dataset.md)), and a forecast is never made from mock data: asked for one of them, the AI service answers it is not ready. In the COP the panel lists the incident types of the risk history and says so for those. A type is added by listing it in `RISK_FORECAST_TYPES` once its model is trained on real data.
-- **The levels are relative to the municipality.** They say whether the day is unusual there, not how many incidents to expect: a "reduced" day in Sintra can still be more likely than a "maximum" day in a small inland municipality. The chance itself is always shown next to the level. They are not the IPMA's official fire danger thresholds, and the COP says so.
-- **The level bounds (0.8, 1.25, 2 and 4 times the usual) are the team's proposal**, still to be agreed with the advisors.
+- **A level is not the expected number of incidents.** A "moderate" day in Sintra, as usual there, can still be more likely than a "high" day in a small inland municipality. The chance itself is always shown next to the level. The levels are not the IPMA's official fire danger thresholds, and the COP says so.
+- **The level bounds (0.8, 1.25, 2 and 4 times the usual, and the percentiles of the chance) are the team's proposal**, still to be agreed with the advisors.
 
 ## Where it lives
 
