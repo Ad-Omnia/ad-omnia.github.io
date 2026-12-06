@@ -32,6 +32,8 @@ In the private application, **Monitorização da IA** (sidebar or command palett
 | 03 Input data | Per variable, the Population Stability Index (PSI) against the training fires, and the mean in training against the recent mean |
 | 04 AI service | Requests, errors and response time per period and per endpoint, and the latest errors |
 
+The accuracy, the drift and the flags take seconds of database queries and calls to the AI service. Each is computed once and kept for 2 minutes (`MONITORING_CACHE_SECONDS`), and the flags reuse the same accuracy and drift. Opening the page again, or two stations opening it at once, does not compute them again. Figures can therefore be up to 2 minutes old.
+
 ## What is stored
 
 The CoreAPI makes the forecast of every open incident without anyone asking: a background task looks every minute for open incidents with no forecast in the last hour, those never forecast first, and asks the AI service. Each horizon (1, 3 and 6 hours) is one row of `prediction` in the Global DB:
@@ -57,18 +59,20 @@ At most one forecast per incident, model and horizon is stored per hour, so an i
 
 | Monitor | The forecast is | What happened is |
 | --- | --- | --- |
-| `incident_progression` | The chance the incident is still open at the horizon | The incident's end date, as it is now |
+| `incident_progression` | The chance the incident is still open at the horizon | When the incident ended, as it is now: its end date, or its last update if its source closed it without one |
 | `occurrence_risk/<type>` | The chance of at least one incident of the type in the municipality that day | Whether a source reported an incident of that type starting there that day (Lisbon time). Incidents created by operators do not count, as in the training data |
 
 An occurrence forecast enters the scores once its day has ended, plus the same 3 hours. Its horizon is the days ahead: the forecast for today, for tomorrow made today, and so on, are scored apart.
 
-For the incident progression, the forecast is "the chance the incident is still open at the horizon". What happened is read from the incident as it is now: still open (no end date, or an end after the horizon) or closed before it.
+For the incident progression, the forecast is "the chance the incident is still open at the horizon". What happened is read from the incident as it is now: still open (not ended, or ended after the horizon) or ended before it. An incident that a source closed without an end date ended at its last update, when the source closed it. Until December 2026, these incidents counted as still open for ever: on a local copy, 2 284 incidents were affected.
 
 A forecast enters the scores only when:
 
 - **its horizon has passed, plus 3 hours.** Sources can report that a fire ended a while after it did. The 3 hours leave room for that, and because the outcome is read when the page is opened, a late end date still corrects the score;
 - **the incident was open when the forecast was made.** A forecast for an incident already closed says nothing about the model;
-- **it is automatic.** Manual scenarios are left out.
+- **it is automatic.** Manual scenarios are left out;
+- **the outcome is known.** The incident ended by the horizon, or a source still reported it at the horizon, or no source reports it (an operator closes it). An incident that its sources stopped reporting before the horizon may have ended unseen, for example when a Fogos.pt feed goes down, so it is not judged;
+- **it is an emergency.** Fogos.pt support operations (road cleaning, national assistance operations) stay open for months. They are not forecast and not judged. Before this rule, they made up 57% of the forecasts compared and pushed the skill to about −20.
 
 | Score | Reads as |
 | --- | --- |
@@ -170,7 +174,7 @@ The AI service checks the promoted files against their recorded hashes before it
 
 - **Of the incident forecasts, only the chance that the incident is still open is judged.** The Global DB holds no final burnt area for incidents, so the projected area and the large-fire chance cannot be scored in use yet. They are judged only on the test days of the [Prediction API](prediction-api.md) evaluation.
 - **The baseline model is the one in use.** Until a trained model answers the risk score, the forecasts compared are those of `baseline-outcomes-v1`, and the comparison is with a forecaster with no skill. Once a trained model answers, both can be compared on the same incidents.
-- **The outcome is only as good as the end dates.** An incident a source never closes counts as still open.
+- **The outcome is only as good as the sources.** An incident a source keeps listing as open counts as still open, even if it ended long ago. Fogos.pt lists some incidents as active for weeks.
 - **The response times are seen from the CoreAPI**, the AI service's only caller. They include the network between the two.
 - **The input drift covers the raw weather, the hour and the month.** The fire weather indices and the terrain are computed inside the AI service and are not stored with each forecast.
 - **After the database is emptied, nothing can be judged for a while.** Every stored forecast goes with it: the first incident forecasts are compared about 4 hours after they are made (a 1 hour horizon and 3 hours of grace), the first occurrence forecasts the next day at 03:00, and the drift after 7 days of forecasts. Until then the page says so; it does not mean the forecasts are wrong.
