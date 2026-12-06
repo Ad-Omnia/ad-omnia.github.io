@@ -180,6 +180,7 @@ The ICNF values allowed a check on 28,854 real fires from 2019 to 2021: the rank
 | Duplicates and outdated copies | Only the most recent copy of each occurrence is kept | A source can send the same occurrence again after a change |
 | Dates outside the period | Removed, including future dates | Keeps the period exact |
 | Resources of a fire | An ICNF fire gets the vehicles and people Fogos.pt reports for the same fire (same municipality, started within 3 hours) | The ICNF records none, and the Fogos.pt copy is dropped next |
+| Closed with no severity and no resources | Removed when the source gave no severity and no resources were reported, attached from the same fire or assigned. A count below 1, such as Fogos.pt's `-1`, is no resource. A severity worked out by the platform (from the outcome for the ICNF, from the resources committed for a live incident) counts as a severity | They say nothing about what an incident needs or how it evolves. 161 Fogos.pt records in snapshot 20261201T130345Z; no ICNF fire is affected |
 | Same fire from two sources | Fires from other sources are dropped on days the ICNF covers | Each fire is counted once |
 | Municipality | Taken from the CAOP municipality that contains the incident | The incident table has no municipality column |
 | Incidents without a municipality | Removed | The dataset is built per municipality |
