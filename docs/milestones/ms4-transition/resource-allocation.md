@@ -21,7 +21,7 @@ description: Formal problem behind the tactical recommendation engine, the appro
 - **Core engine.** The engine reads core entities and nothing from a plugin's own data. Rules that need an agency's own data can be added through a plugin contract.
 - **People decide.** The engine only produces recommendations. Nothing is applied until an operator accepts or adjusts it (FR-REC-3).
 
-The model has not been run yet. The size, time and quality figures below are targets, not measurements.
+A minimal version of the fast loop now runs: [Dispatch recommendations](dispatch-recommendations.md) describes what it does, what was measured and its limits. The rest of the model has not been run yet, and the size, time and quality figures below are targets, not measurements.
 
 ## The problem
 
