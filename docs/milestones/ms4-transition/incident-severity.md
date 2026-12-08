@@ -17,14 +17,14 @@ The severity is the highest level any criterion reaches.
 | --- | --- | --- | --- |
 | Burnt area (ICNF total, or the area on the official map) | 10 ha | 100 ha | 500 ha |
 | Seen by satellite (Fogos.pt perimeter) | yes | | |
-| Time active, while still open | 3 h | 12 h | |
-| Resources committed | 30 people or any aircraft | 100 people or 3 aircraft | |
+| Time active, while still open (fires) | 3 h | 12 h | |
+| Resources committed | 30 people | 100 people or 3 aircraft | |
 
 - **Critical** needs 500 ha, or two different criteria at high. One sign alone is not enough.
 - **Dry and windy** weather at the nearest station (humidity at most 25%, wind at least 25 km/h) makes a fire one level more severe, up to high.
-- Anything else reported is **low**. With nothing known, the severity stays **unknown**.
+- Anything else reported is **low**, and so is any support operation. With nothing known, the severity stays **unknown**.
 
-Each criterion is evidence on its own. The resources committed are kept as one of them, because they also reflect what was available and what the dispatch decided. The satellite perimeter is made of 2 to 4 km pixels, so it says a fire is visible, not how large it is.
+The thresholds come from the real history (2013–2022, 42,990 rural fires): 10, 100 and 500 ha are the top 3%, 0.4% and 0.1%, and 44% of the fires active for 12 hours became large fires (100 ha or more), against 0.14% of the rest. Sending an aircraft is not a criterion: it barely predicts a large fire. The satellite perimeter is made of 2 to 4 km pixels, so it says a fire is visible, not how large it is.
 
 The level is checked again every minute. The operator sees the reasons in one line under the severity, for example "180 ha burnt · active for 14 h · 6 people".
 
