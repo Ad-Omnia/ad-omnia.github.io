@@ -22,6 +22,7 @@ The severity is the highest level any criterion reaches.
 
 - **Critical** needs 500 ha, or two different criteria at high. One sign alone is not enough.
 - **Dry and windy** weather at the nearest station (humidity at most 25%, wind at least 25 km/h) makes a fire one level more severe, up to high.
+- **Not fires:** they have no area and almost no history, so the people committed are ranked within their own kind (the ANEPC *natureza*): above the usual 75% of that kind is moderate, above 95% high. Until a kind has 200 incidents, the fixed thresholds apply. A **flood** also reads the IPMA precipitation warning of its district: orange makes it at least moderate, red high.
 - Anything else reported is **low**, and so is any support operation. With nothing known, the severity stays **unknown**.
 
 The thresholds come from the real history (2013–2022, 42,990 rural fires): 10, 100 and 500 ha are the top 3%, 0.4% and 0.1%, and 44% of the fires active for 12 hours became large fires (100 ha or more), against 0.14% of the rest. Sending an aircraft is not a criterion: it barely predicts a large fire. The satellite perimeter is made of 2 to 4 km pixels, so it says a fire is visible, not how large it is.
