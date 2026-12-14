@@ -14,8 +14,8 @@ description: The minimal version of the tactical recommendation engine, which su
 - **One request, one answer.** For an open incident, the platform suggests the available units to send. Each unit comes with a short justification and an estimated arrival time. Slots it cannot fill are listed with the reason.
 - **Incidents compete for units.** The engine solves the incident together with the other active incidents that want the same units. A unit can be kept for a more severe incident nearby, and the justification names that incident.
 - **The solver and its fallback.** CP-SAT from Google OR-Tools solves the assignment within 2 seconds. If it does not answer in time or fails, a greedy fallback with the same costs answers instead, and the recommendation says so.
-- **Nothing is applied.** The recommendation is stored as proposed. The operator decides what to assign (FR-REC-3).
-- **Everything is recorded.** Every recommendation is stored with its units and written to the audit log, with the station that asked for it and the time.
+- **Nothing is applied until the operator decides.** The recommendation is stored as proposed. The operator accepts it, adjusts it (removes or adds units) or rejects it, and only then are units assigned (FR-REC-3).
+- **Everything is recorded.** Every recommendation, and the operator's decision on it, is stored with its units and written to the audit log, with the station and the time. Both appear in the incident's history.
 - **A failure stays in the recommendation.** If the engine does not answer, the operator is told to assign units by hand. Incidents, resources and assignments keep working (NFR-AVL-2).
 - **Straight lines for now.** Travel times are straight-line distance divided by a speed for each type of unit. Road routing comes later.
 
@@ -86,18 +86,19 @@ The cost of sending a unit to a slot is its travel time plus twice the minutes i
 
 ### The justification
 
-Each suggested unit gets a sentence for the operator. For example:
+Each suggested unit gets a few short sentences for the operator, shown next to its callsign and type. For example:
 
-> VFCI-01 (veículo de combate a incêndios) a 4.2 km em linha reta: chegada estimada em 5 min, a 55 km/h. Dentro do objetivo de 12 min. O VFCI-02, mais perto (1.9 km), fica para a ocorrência 1532, de gravidade elevada.
+> Chega em 5 min, a 4.2 km em linha reta. Dentro do objetivo de 12 min. VFCI-02, mais perto (1.9 km), fica para a ocorrência 1532 (gravidade elevada).
 
-It gives the distance, the type, the estimated arrival, whether that is within the target, the age of the position if it is old, and a closer unit kept for another incident.
+In reading order, it gives the estimated arrival and the distance, whether that is within the target (or how many minutes over it), the age of the position if it is old, and a closer unit kept for another incident. An unfilled slot says why, for example that the nearest units of that type are kept for other incidents.
 
 ## How it is exposed
 
 | Request | What it does |
 | --- | --- |
 | `POST /api/incidents/{id}/recommendations` | Computes a recommendation for the incident, stores it as proposed and writes the audit entry. Answers 201 with the units, the unfilled slots, the method and the basis. |
-| `GET /api/incidents/{id}/recommendations` | The recommendations already made for the incident, newest first. |
+| `GET /api/incidents/{id}/recommendations` | The recommendations already made for the incident, newest first, with their units and the decision. |
+| `POST /api/incidents/{id}/recommendations/{recommendation_id}/decision` | The operator's decision: `accepted` assigns every unit suggested, `adjusted` assigns the units in `asset_ids`, `rejected` assigns nothing. The reason is optional. |
 
 The request is a `POST` because each recommendation is stored and audited: asking twice gives two recordings.
 
@@ -105,7 +106,9 @@ A closed incident answers 409, and an unknown incident answers 404. If the engin
 
 The CoreAPI gathers the snapshot from the Global DB. This includes the incident, the active and in-resolution incidents nearest to it (up to 2,000) with the types of the units already assigned to them, and the available units nearest to it (up to 10,000). It sends the snapshot to the AI service at `POST /recommendations/dispatch`, as it does for forecasts. The AI service reads no database.
 
-**Storage.** A recommendation is stored in `recommendation`, with the station that asked for it in `requested_by` and the engine's details in `details`. Its units are stored in `recommendation_item` with their arrival time, justification and figures. The audit entry is `recommendation.generated`, with the incident, the units and the method. Items cannot be changed, and recommendations cannot be deleted.
+**Deciding.** Only the incident's latest recommendation can be decided, and only once. Asking for a new recommendation marks the one still proposed as `superseded`, so no proposal is left hanging. The assignments follow the rules of the assignment endpoints and are made with the decision, all or nothing: if one unit can no longer go (it was assigned elsewhere meanwhile), the answer is 409 naming that unit, and the recommendation stays proposed so the operator can adjust it. A decision does not need the engine: everything it uses is already stored.
+
+**Storage.** A recommendation is stored in `recommendation`, with the station that asked for it in `requested_by` and the engine's details in `details`. Its units are stored in `recommendation_item` with their arrival time, justification and figures. The decision fills `decided_at`, `decided_by` and `decision_reason`, and each assignment it makes points to its `recommendation_item`. The audit entries are `recommendation.generated` (the incident, the units and the method), `recommendation.superseded` and `recommendation.decided` (the reason, the units suggested and the units sent). Items cannot be changed, and recommendations cannot be deleted. The [AI monitoring](ai-monitoring.md) reports how the engine answered and how the stations decided.
 
 ## What was measured
 
@@ -137,6 +140,6 @@ The AI service compares names through one table of equivalents. It renames nothi
 - **No reassignment.** Units already working are never moved to a more severe incident.
 - **One shared model.** The engine has no per-agency rules, agency minimums, delay limit or shared events yet. It suggests units of every agency on the platform.
 - **Assumed profiles and speeds.** The profiles and speeds above are estimates and assumptions, not agency rules.
-- **Rejections are not remembered.** Accepting, adjusting or rejecting a recommendation (FR-REC-3) is not implemented, so a rejected unit can be suggested again.
+- **The engine does not learn from decisions.** Accepting, adjusting and rejecting are recorded, but the engine does not read them: a unit the operator removed or rejected can be suggested again in the next recommendation.
 - **The shortlist.** The solver proves optimality only within the 20 nearest units per slot and among the competing incidents. A unit that is closer by road but farther in a straight line can be missed.
 - **Mock units.** The units in the database are the mock fleet and the aircraft that plugins report. The results describe the engine's behaviour, not real operational performance.

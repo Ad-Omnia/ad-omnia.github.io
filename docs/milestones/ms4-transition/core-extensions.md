@@ -15,6 +15,7 @@ Each entry uses the same fields as the data model catalog. Everything here is cr
 | [Plugins](#plugins) | Plugin Bundle, Plugin Bundle File, Plugin Install Log, Plugin Settings, Plugin: label and switching |
 | [Alerts](#alerts) | Alert: changes and source, Alert Mute |
 | [Resources](#resources) | Asset: status set by a station, Assignment: released by |
+| [Recommendations](#recommendations) | Recommendation: requested by, engine details and superseded status, Recommendation Item: justification and details |
 | [Publication to the public application](#publication-to-the-public-application) | Publication Outbox, Incident: publication, Public Warning: public fields |
 | [Audit](#audit) | Audit Log: hash chain |
 | [Stations and access](#stations-and-access) | Station licence, User Session, Licence Event, Login Attempt |
@@ -130,7 +131,10 @@ File: `schema_assets.sql` (issue #72).
 **Key attributes:** `status_set_by`, `status_set_at`.<br>
 **Relationships:** Set by a User (station).<br>
 **Ownership:** Core.<br>
-**Rationale:** While it is set, the Promoter keeps updating the asset's position from its source but no longer its status: the operator's status wins.
+**Rationale:** While it is set, the Promoter keeps updating the asset's position from its source but no longer its status: the operator's status wins. When `status_set_at` is the start or the end of one of its assignments, the status came from that, and the source may report its progress (see [promoter](./promoter.md)).
+`assignment.destination` is where the asset was sent when it is not the incident itself. An assignment without an `incident` only positions the asset: it waits there, still `available`, until an incident takes it.
+`asset.base` is where the asset is kept when it is not in service, as its source says. Sending it back is a positioning there.
+`orders.assignment` links each order to the assignment it gives; `response` and `response_note` are the answer. `acknowledged_by` is null when the asset's own source confirmed it.
 
 ### Assignment: released by (new attribute)
 
@@ -139,6 +143,26 @@ File: `schema_assets.sql` (issue #72).
 **Relationships:** Released by a User (station).<br>
 **Ownership:** Core.<br>
 **Rationale:** Assignments are never deleted, an asset has at most one active assignment, and a released assignment cannot change: releasing it once, with when and by whom, is the only update the database accepts.
+
+## Recommendations
+
+File: `schema_recommendations.sql` (issues #100 and #101).
+
+### Recommendation: requested by, engine details and superseded status (new attributes and status value)
+
+**Description:** Who asked for a dispatch recommendation and how the engine answered.<br>
+**Key attributes:** `requested_by`, `details` (JSON: engine version, solver or fallback and why, demand profile, slots left unfilled, scale of the problem). New status value `superseded`, next to `proposed`, `accepted`, `adjusted` and `rejected`. `decided_at`, `decided_by` and `decision_reason` already existed and are now filled by the operator's decision, and so is `recommendation_item` of the assignments it makes (empty for a unit the operator added).<br>
+**Relationships:** Requested by a User (station).<br>
+**Ownership:** Core.<br>
+**Rationale:** A recommendation is only a proposal: nothing is assigned until a station accepts or adjusts it (FR-REC-3), and it can be decided only once (the guard of `init.sql`). A new recommendation for an incident sets the one still `proposed` to `superseded`, so only the latest can be decided and no proposal is left hanging. Generating, superseding and deciding each write an audit entry (`recommendation.generated`, `recommendation.superseded`, `recommendation.decided`, with the reason and the units suggested and sent), and the incident's history (`GET /api/incidents/{id}/history`) lists them with the incident's own entries.
+
+### Recommendation Item: justification and details (new attributes)
+
+**Description:** Why a unit was suggested, for the operator.<br>
+**Key attributes:** `justification` (distance, type, estimated arrival, as text), `details` (JSON: distance, travel time, target, lateness, age of the position).<br>
+**Relationships:** Unchanged.<br>
+**Ownership:** Core.<br>
+**Rationale:** The operator sees why each unit was suggested before deciding. Items stay immutable, like the rest of the recommendation's history.
 
 ## Publication to the public application
 

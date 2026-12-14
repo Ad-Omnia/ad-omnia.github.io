@@ -13,24 +13,25 @@ description: How the forecasts are checked against what happened once they are i
 
 - **Every automatic forecast is stored** with its model version, the dataset it came from, its inputs, its confidence and when it was made. Each one can be traced back to what produced it.
 - **Once its horizon has passed, it is compared with what happened.** For an incident forecast: was the incident still open at that moment? For an [occurrence risk forecast](occurrence-risk.md): did an incident of that type start in that municipality that day? The scores are the same as in the [model evaluation](training-dataset.md): Brier score, log loss and AUC, next to a baseline.
-- **One monitor per kind of forecast.** Each kind of stored forecast has a monitor that says how it is compared with what happened and which inputs are checked for drift. Today there are two: the incident progression and the occurrence risk of rural fires. Adding a kind of forecast means adding a monitor, not changing the checks.
-- **Four things are watched:** the accuracy over time, whether the probabilities and the confidence can be trusted, whether the inputs have moved away from the training data, and the state of the AI service.
+- **One monitor per kind of forecast.** Each kind of stored forecast has a monitor that says how it is compared with what happened and which inputs are checked for drift. Today there is one for the incident progression and one for the occurrence risk of each type in `RISK_FORECAST_TYPES`. Adding a kind of forecast means adding a monitor, not changing the checks.
+- **Four things are watched:** the accuracy over time, whether the probabilities and the confidence can be trusted, whether the inputs have moved away from the training data, and the state of the AI service. The [dispatch recommendations](dispatch-recommendations.md) are reported too: they have no outcome to compare with, so how the engine answered and how the stations decided is their measure.
 - **The platform flags; the team decides.** A flag never retrains anything on its own. The criteria below say when a flag is a reason to retrain, and the decision is recorded by a person.
 - **The thresholds are the team's proposal** and are still to be agreed with the advisors.
 
 ## Where to see it
 
-In the private application, **Monitorização da IA** (sidebar or command palette). It is available to authenticated stations only: every request carries the station number, and the CoreAPI refuses it without one. All its text is in Portuguese.
+In the private application, **Definições → Estado da IA**. It is available to authenticated stations only: every request carries the station number, and the CoreAPI refuses it without one. All its text is in Portuguese.
 
 | Part of the page | What it shows |
 | --- | --- |
 | Status | Alerts and warnings of the last 30 days, what could not be checked and why, and whether retraining is suggested |
 | Models in production | Which snapshot answers the forecasts, who promoted it and when; per occurrence-risk type, whether the model or the historical rate is served and why, whether its probabilities are calibrated, and its scores on its own test days (skill over the historical rate, forecast over observed, seasons in which it wins, AUC) |
 | Key figures | Skill over the baseline, calibration error, share of failed requests to the AI service, inputs that changed |
-| 01 Forecast accuracy | Per monitor, model and horizon: forecasts compared, Brier score, baseline, skill, AUC and hit rate, and the Brier score over time next to the baseline. One line per monitor with its own counts; how each kind of forecast is compared opens on request. With nothing compared yet, how many forecasts are waiting and when they will be (right after the database is emptied, none has been) |
-| 02 Reliability | A reliability diagram (forecast against what happened) and the hit rate per level of confidence |
-| 03 Input data | Per variable, the Population Stability Index (PSI) against the training fires, and the mean in training against the recent mean |
-| 04 AI service | Requests, errors and response time per period and per endpoint, and the latest errors |
+| Forecast accuracy | Per monitor, model and horizon: forecasts compared, Brier score, baseline, skill, AUC and hit rate, and the Brier score over time next to the baseline. One line per monitor with its own counts; how each kind of forecast is compared opens on request. With nothing compared yet, how many forecasts are waiting and when they will be (right after the database is emptied, none has been) |
+| Reliability | A reliability diagram (forecast against what happened) and the hit rate per level of confidence |
+| Input data | Per variable, the Population Stability Index (PSI) against the training fires, and the mean in training against the recent mean |
+| Dispatch recommendations | Recommendations in the period, how many the OR-Tools solver proved optimal, how often the greedy fallback answered and why, and the stations' decisions: accepted, adjusted, rejected, superseded and still pending. The acceptance rate counts accepted and adjusted among those decided |
+| AI service | Requests, errors and response time per period and per endpoint, and the latest errors |
 
 The accuracy, the drift and the flags take seconds of database queries and calls to the AI service. Each is computed once and kept for 2 minutes (`MONITORING_CACHE_SECONDS`), and the flags reuse the same accuracy and drift. Opening the page again, or two stations opening it at once, does not compute them again. Figures can therefore be up to 2 minutes old.
 
@@ -192,10 +193,10 @@ The AI service checks the promoted files against their recorded hashes before it
 | Scores (Brier, log loss, AUC, calibration) | `core_api/app/business/domain/forecast_scores.py` |
 | The monitors (one per kind of forecast) | `core_api/app/business/services/monitors.py` |
 | Accuracy, operations, drift and flags | `core_api/app/business/services/monitoring.py` |
-| Endpoints | `GET /api/ai/monitoring/monitors`, `/accuracy`, `/operations`, `/drift`, `/flags`, `/models`; `accuracy` and `drift` take `monitor` |
+| Endpoints | `GET /api/ai/monitoring/monitors`, `/accuracy`, `/operations`, `/drift`, `/flags`, `/models`, `/dispatch`; `accuracy` and `drift` take `monitor` |
 | Models in production | `GET /models`, `ai_service/app/models_info.py` |
 | Call log | `ai_call_log`, written by the AI Client (`core_api/app/persistence/ai_client.py`) |
 | Drift against the training data | `POST /monitoring/drift`, `ai_service/app/monitoring.py` |
-| Dashboard | `frontend-private/src/sections/aiMonitoring/` |
+| Dashboard | `frontend-private/src/sections/settings/AiMonitoringSettings.tsx` |
 | Retraining from the database | `tools/send_snapshot_from_db.py` |
 | Promotion and the hash registry | `ai_service/app/model_promotion.py`, `ai_service/app/model_registry.py` |

@@ -21,7 +21,7 @@ description: Architecture as built at MS4, with the changes since the MS2 design
 | Optimization | "Optimization System" without a defined role | The **dispatch engine** (CP-SAT from OR-Tools, with a greedy fallback) | Decided in [Resource allocation and routing](resource-allocation.md) |
 | Routing | Not in the diagram | **Road Router** (self-hosted Valhalla over OpenStreetMap) | Routes and arrival times without internet access (NFR-AVL-3) |
 | Real-time updates | Not defined | **Event Bus** in the CoreAPI, sent to the browser as Server-Sent Events | The map, alerts and plugin feeds update without polling |
-| Authentication | Not defined | Station licences, sessions with CSRF protection, and login throttling | A licence identifies the station, never the operator |
+| Authentication | Not defined | Station licences, sessions with CSRF protection, and login throttling. Each station belongs to an agency, named in its session | A licence identifies the station, never the operator |
 | Event Dispatch | Separate component | Became the Event Bus and the Background Jobs | Same responsibility, now with a precise scope |
 
 ## Diagram
@@ -199,7 +199,7 @@ Each side starts with `docker compose up --build`. `docker-compose.demo.yml` in 
 | Public DB | MySQL 8.4 |
 | Fleet simulator (demo) | FIWARE Orion-LD, MongoDB, OSRM |
 | Containers | Docker and Docker Compose 2.20 or newer |
-| Quality and security checks | pytest, Ruff, import-linter, Vitest, Playwright with axe-core, dependency-cruiser, deptrac, SonarQube, Gitleaks |
+| Quality and security checks | pytest, Ruff, import-linter, Vitest, Playwright with axe-core, dependency-cruiser, deptrac, SonarQube, Gitleaks. Supply chain in CI: actions pinned by commit and images by digest, hashed lock files, pip-audit, npm audit, Composer audit, Trivy image scans, an OWASP ZAP scan and Dependabot |
 
 ## Not built yet
 
