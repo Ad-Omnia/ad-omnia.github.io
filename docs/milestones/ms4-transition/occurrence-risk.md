@@ -7,7 +7,7 @@ description: The risk level of every municipality for today and the next days, t
 
 # Occurrence risk forecast
 
-<p class="ad-lede">The control room needs to prepare before incidents happen. This page explains how the platform forecasts, for every municipality and for today and the next three days, the chance of at least one rural fire, the risk level the COP draws, the factors behind it, and what happens when the AI service does not answer.</p>
+<p class="ad-lede">The control room needs to prepare before incidents happen. This page explains how the platform forecasts, for every municipality and for today and the next three days, the chance of at least one incident of each type, the risk level the COP draws, the factors behind it, and what happens when the AI service does not answer.</p>
 
 ## Summary
 
@@ -39,6 +39,8 @@ The model is the occurrence risk model of the [training dataset](training-datase
 | Road accident | The historical rate, from simulated data | +1.1% (short of 2%) | 0.95 |
 
 The levels and the scores of every type are in the **Probabilities** table of the training's `evaluation.md`, and in the AI monitoring page (Models in production).
+
+**What a new stack serves.** A new stack starts from the AI seed (see [Training dataset](training-dataset.md)), snapshot 20261207T220104Z, trained on the Global DB seed rather than on the development database above, so its figures differ. In it, forest fires are served by their calibrated model (+4.9% over the historical rate on its test days, 4 of 4 seasons), urban fires by the historical rate, and agricultural fires, road accidents and floods have no model: the AI service answers it is not ready for them.
 
 For each municipality, the CoreAPI sends the AI service:
 
@@ -103,7 +105,12 @@ A positive value raises the risk against the average forecast; a negative one lo
 
 `GET /api/risk/occurrence?incident_type=forest_fire` returns the stored forecast of the day, grouped by municipality, with the days in order. If none has been issued yet, the CoreAPI issues it on the spot.
 
-A background task issues it each day for the types in `RISK_FORECAST_TYPES` (default `forest_fire,fire,structure_fire`: forest fires, agricultural fires and urban fires, the types with real history), for `RISK_FORECAST_DAYS` days (default 4). Each issue is stored in `prediction`: one row per municipality and day, with the municipality in `zone`.
+A background task issues it each day for the types in `RISK_FORECAST_TYPES` (default `forest_fire,fire,structure_fire,road_accident,flood`), for `RISK_FORECAST_DAYS` days (default 4). Each issue is stored in `prediction`: one row per municipality and day, with the municipality in `zone`.
+
+- **A type the AI service has no model for is skipped**, for that day and that promotion; the other types are still issued, and the COP says there is no forecast for it.
+- **A failed cycle is tried again after a minute**, up to five times in a row, then at the next tick (10 minutes). The first cycle of a new stack fails while the AI service is still starting.
+- **The day is issued again when the weather it lacked arrives.** A new stack issues today's forecast before its weather plugins have fetched anything, so every municipality gets the historical rate. While the day's issue lacks weather, the CoreAPI checks every minute and issues again when more weather has arrived, up to 24 times a day per type.
+- **A new promotion issues the day again at once**, so a new model does not wait for tomorrow.
 
 | Situation | Answer |
 | --- | --- |
@@ -111,7 +118,8 @@ A background task issues it each day for the types in `RISK_FORECAST_TYPES` (def
 | None yet today, AI service answers | A new forecast, stored |
 | None yet today, AI service down | The last forecast, with `stale: true` and the reason |
 | Never issued, AI service down | 503, and the risk layer says the forecast is unavailable |
-| A type with no forecast | 422 |
+| A type not in `RISK_FORECAST_TYPES` | 422 |
+| A type the AI service has no model for | 503, and the COP says there is no forecast for that type |
 
 The COP colours each municipality by its level for the selected day. Choosing a municipality shows its level, its chance next to the usual one, the weather used and the factors.
 
@@ -119,7 +127,7 @@ The COP colours each municipality by its level for the selected day. Choosing a 
 
 - **The days ahead use today's history.** The recent-incident inputs are those of the day the forecast is issued: tomorrow's history does not exist yet.
 - **The weather points are the nearest to the municipality's centre.** Training used the point nearest to the municipality's incidents, so in large municipalities the two can differ.
-- **Fires only, for now.** Forest, agricultural and urban fires have real history; the other types have mock history only (see [training dataset](training-dataset.md)), and a forecast is never made from mock data: asked for one of them, the AI service answers it is not ready. In the COP the panel lists the incident types of the risk history and says so for those. A type is added by listing it in `RISK_FORECAST_TYPES` once its model is trained on real data.
+- **Few types have a model.** Only types whose model beats the historical rate are served by it; the others get the rate, or no forecast when there is no model at all (see [What a new stack serves](#how-it-is-computed)). A model trained on simulated data is served only when it passes the same test, and the COP says it was trained on simulated data. Medical emergencies are never forecast.
 - **A level is not the expected number of incidents.** A "moderate" day in Sintra, as usual there, can still be more likely than a "high" day in a small inland municipality. The chance itself is always shown next to the level. The levels are not the IPMA's official fire danger thresholds, and the COP says so.
 - **The level bounds (0.8, 1.25, 2 and 4 times the usual, and the percentiles of the chance) are the team's proposal**, still to be agreed with the advisors.
 

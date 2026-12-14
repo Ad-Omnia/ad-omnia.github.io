@@ -78,6 +78,31 @@ and says how each row looks in the row itself.
   layer with `track` draws the path of a clicked feature (`GET /api/plugins/<id>/tracks/<track>/<ref>?hours=1..24`),
   from what is already stored: drawing a path never asks the source again.
 
+### Assignments
+
+A connector that brings a fleet can also hear where the operators send it. It declares `"receives": ["assignments"]` in
+both manifests and implements `Plugin.assigned(assignments, ctx)`:
+
+```
+assign / release (Core API) ─▶ plugin broker (memory) ─▶ ingest gateway (GET state) ─▶ runner ─▶ Plugin.assigned ─▶ fleet
+```
+
+- **The whole list, every time.** `assignments` is every active assignment of the assets this plugin brought (never
+  another plugin's), each `{id, asset, incident, type, severity, lat, lon, issued_at}`, with `asset` the natural key the
+  plugin gave it. `lat` and `lon` are where it has to go: the point the operator chose, or the incident. `incident`, `type`
+  and `severity` are null for an asset only positioned, which waits there and stays available. It is the
+  intended state, not a queue: the plugin compares it with what its fleet was last told and sends only the difference. An asset no longer in the list was released.
+- **When.** The core sends it on every assignment, release or change of the incident, and again every minute. The runner
+  calls `assigned` each time it asks for its state (5 s) while the plugin is on, so a call that fails is repeated.
+- **Unknown is not empty.** Until the core sends a list (a broker that restarted), `assigned` is not called.
+- **Base.** `AssetRow.base_lat` and `base_lon` say where the asset is kept (the fire station). With them, operators can send
+  it back there: an assignment like any other, with the base as its destination.
+- **Progress.** Once an operator assigns an asset, a source only changes its status if the row says which assignment it
+  is about (`AssetRow.assignment`): `en_route` or `on_scene` for the active one. After a release, `available` or
+  `unavailable` without an assignment. A status an operator set by hand still wins.
+
+`ingestion/fiware` of the plugins repo is the example.
+
 ## Data flow
 
 ```
@@ -139,6 +164,7 @@ Optional:
 | `data_timestamp(feed, raw)` | The date the feed says its data has (for example IPMA's `dataUpdate`). Separates "the request failed" from "the file is old". |
 | `committed(feed, raw)` | Called by the host after the Sink accepted the rows of `normalize(feed, raw)`. The only place where a plugin should update state it keeps between runs (see [State between runs](#state-between-runs)). |
 | `run(task, ctx, params)` | Processing over app data (simulations, analysis) instead of fetching. Declared as `Task`s in the manifest. |
+| `assigned(assignments, ctx)` | The active assignments of the plugin's own assets, for a plugin that `receives` them (see [Assignments](#assignments)). |
 | `close()` | Release resources. |
 | `disabled_reason()` | A reason for the host to register the plugin as `disabled`, as it does when a required secret is missing: the plugin makes no request and the reason is shown in the source status (`disabled_reason` in each feed of `GET /api/sources`). Use it when the plugin's own configuration is missing or invalid, such as an empty or unreadable OpenSky aircraft list. Called once, at registration; if it raises, the plugin is disabled too. |
 
@@ -166,6 +192,7 @@ A plugin never writes to a database. It returns rows and the host delivers them.
 | `reads` | Core tables the plugin may read through `ctx.reader`. |
 | `secrets_required` | Environment variables. Without them the plugin is registered but `disabled` and makes no request. |
 | `secrets_optional` | Environment variables the plugin can use if present. |
+| `receives` | What the core sends to the plugin: `assignments` (see [Assignments](#assignments)). |
 
 This is the Python `Manifest` of the connector. The bundle's `manifest.json` declares the same plugin to the app and the
 broker, and adds what only they use: `contributes`, `provides`, `settings`, `layers` and `tracks` (see
