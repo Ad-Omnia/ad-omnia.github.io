@@ -1,0 +1,3265 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Architecture as built at MS4, with the changes since the MS2 design, the isolation boundaries and the tech stack">
+      
+      
+      
+        <link rel="canonical" href="https://ad-omnia.github.io/milestones/ms4-transition/architecture/">
+      
+      
+        <link rel="prev" href="../../ms3-construction/presentation-3/">
+      
+      
+        <link rel="next" href="../connector-contract/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/logo-mono-black.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Architecture - Ad Omnia</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/fonts.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  
+  <link rel="icon" href="../../../assets/logo-mono-white.svg" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="../../../assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>document.documentElement.classList.add("ad-js");try{["ad-nav-collapsed","ad-toc-collapsed"].forEach(function(k){if(localStorage.getItem(k))document.documentElement.classList.add(k)})}catch(e){}</script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#architecture" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Ad Omnia" class="md-header__button md-logo" aria-label="Ad Omnia" data-md-component="logo">
+      
+  <img src="../../../assets/logo-colour-black.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Ad Omnia
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Architecture
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Ad-Omnia/ad-omnia.github.io" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ad-Omnia/ad-omnia.github.io
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../journey/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Journey
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Milestones
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../minutes/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Minutes
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../team/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Team
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+  
+    
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Ad Omnia" class="md-nav__button md-logo" aria-label="Ad Omnia" data-md-component="logo">
+      
+  <img src="../../../assets/logo-colour-black.svg" alt="logo">
+
+    </a>
+    Ad Omnia
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Ad-Omnia/ad-omnia.github.io" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ad-Omnia/ad-omnia.github.io
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../journey/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journey
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Milestones
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Milestones
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS1 - Inception
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS1 - Inception
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/project-description/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project description
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/calendar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/communication-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Communication plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/presentation-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS2 - Elaboration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS2 - Elaboration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/personas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Personas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/user-stories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User stories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/use-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/brand-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand identity guidelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/work-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ad Omnia work plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/presentation-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS3 - Construction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS3 - Construction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/threat_model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/gdpr-compliance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GDPR compliance analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/data-source-licenses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data source licenses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/software-licenses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software licenses and intellectual property
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/accessibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/videos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Videos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/presentation-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS4 - Transition
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS4 - Transition
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-changed-since-ms2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changed since MS2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagram
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simplified-diagram-used-for-ms4-presentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Simplified diagram (used for MS4 presentation)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Simplified diagram (used for MS4 presentation)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#color-coding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Color coding
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#components-private-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Components: private side
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Components: private side">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#frontend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coreapi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CoreAPI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ai-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI Service
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#road-router" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Road Router
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ingestion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ingestion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugins
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#components-public-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Components: public side
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#external-systems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        External systems
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#main-flows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Main flows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#isolation-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Isolation boundaries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repositories-and-deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repositories and deployment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tech-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tech stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-built-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not built yet
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connector-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connector plugin contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promoter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Promoter: design notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugin-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugin extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-source-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data source updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../source-attributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Source attributions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../incident-severity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Incident severity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../public-incident-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public Incident Fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../training-dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Training dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prediction-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prediction API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-monitoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI monitoring and retraining
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../occurrence-risk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Occurrence risk forecast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../resource-allocation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource allocation and routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dispatch-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dispatch recommendations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 4 - Checkpoint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation-5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 5 - MS4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../minutes/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minutes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Minutes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-09-23_Minute1_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 1 · 23 Sep 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-09-30_Minute2_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 2 · 30 Sep 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-06_Minute3_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 3 · 6 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-07_Minute4_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 4 · 7 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-14_Minute5_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 5 · 14 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-29_Minute6_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 6 · 29 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-11-05_Minute7_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 7 · 5 Nov 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-12-07_Minute7_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 7 · 7 Dec 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../team/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#what-changed-since-ms2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changed since MS2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#diagram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diagram
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#simplified-diagram-used-for-ms4-presentation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Simplified diagram (used for MS4 presentation)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Simplified diagram (used for MS4 presentation)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#color-coding" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Color coding
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#components-private-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Components: private side
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Components: private side">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#frontend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Frontend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coreapi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CoreAPI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ai-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI Service
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#road-router" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Road Router
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ingestion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ingestion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugins
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#components-public-side" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Components: public side
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#external-systems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        External systems
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#main-flows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Main flows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#isolation-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Isolation boundaries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#repositories-and-deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repositories and deployment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tech-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tech stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-built-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not built yet
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+  
+
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+    <div class="ad-doc-actions">
+      
+        <a class="ad-doc-action" href="../architecture.md" download target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Markdown
+        </a>
+      
+      <button class="ad-doc-action ad-doc-action--icon" type="button" onclick="window.print()" title="Print" aria-label="Print">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+      </button>
+    </div>
+  
+  
+                  
+
+
+  
+  
+
+
+<h1 id="architecture">Architecture</h1>
+<p class="ad-lede">This page describes the architecture that runs today. It replaces the diagram drawn at MS2, which is kept unchanged in the <a href="../ms2-elaboration/architecture.md">MS2 architecture</a> as the record of that milestone. The biggest changes are the split into a private and a public side, data sources that are now plugins, and a plugin broker that holds every plugin to its manifest.</p>
+
+<h2 id="what-changed-since-ms2">What changed since MS2</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>MS2 design</th>
+<th>Now</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deployment</td>
+<td>One system</td>
+<td>Two systems: a <strong>private side</strong> (control room) and a <strong>public side</strong> (citizens), in separate repositories and Docker stacks</td>
+<td>The public side never has an address, a route or credentials for the private side. Data only moves one way, when an operator publishes it</td>
+</tr>
+<tr>
+<td>Data sources</td>
+<td>One ingestion worker with the sources built in</td>
+<td>Each source is an <strong>ingestion (connector) plugin</strong> in its own container. The worker is the only door into the platform</td>
+<td>Sources are installed, configured and switched off from the app, without a deployment, and a broken or hostile connector reaches nothing but the ingest gateway</td>
+</tr>
+<tr>
+<td>From Real Time DB to Global DB</td>
+<td>Not defined</td>
+<td>The <strong>Promoter</strong> in the CoreAPI copies new rows every 2 s and runs <strong>data quality checks</strong>, holding implausible records for the operator</td>
+<td>Threat model PT6: a false position or a stale update never reaches the map unnoticed</td>
+</tr>
+<tr>
+<td>Plugins</td>
+<td>Plugin Manager, Plugin Client and a validation broker</td>
+<td>Three kinds of plugin (connector, service and web). The broker validates bundles, builds and runs their containers, and checks every answer against the contract</td>
+<td>Third-party code runs without touching the core, and only what its manifest declares passes</td>
+</tr>
+<tr>
+<td>Web plugins</td>
+<td>Not in the design</td>
+<td>Panels that run in a sandboxed iframe on their own origin and talk to the app only through <code>postMessage</code></td>
+<td>Plugins add UI without their code ever entering <code>frontend-private</code></td>
+</tr>
+<tr>
+<td>AI service</td>
+<td>gRPC</td>
+<td>HTTP (FastAPI) with a service token, on a network that only the CoreAPI reaches</td>
+<td>Simpler to test and monitor. The isolation is given by the network, not by the protocol</td>
+</tr>
+<tr>
+<td>Optimization</td>
+<td>"Optimization System" without a defined role</td>
+<td>The <strong>dispatch engine</strong> (CP-SAT from OR-Tools, with a greedy fallback)</td>
+<td>Decided in <a href="../resource-allocation/">Resource allocation and routing</a></td>
+</tr>
+<tr>
+<td>Routing</td>
+<td>Not in the diagram</td>
+<td><strong>Road Router</strong> (self-hosted Valhalla over OpenStreetMap)</td>
+<td>Routes and arrival times without internet access (NFR-AVL-3)</td>
+</tr>
+<tr>
+<td>Real-time updates</td>
+<td>Not defined</td>
+<td><strong>Event Bus</strong> in the CoreAPI, sent to the browser as Server-Sent Events</td>
+<td>The map, alerts and plugin feeds update without polling</td>
+</tr>
+<tr>
+<td>Authentication</td>
+<td>Not defined</td>
+<td>Station licences, sessions with CSRF protection, and login throttling. Each station belongs to an agency, named in its session</td>
+<td>A licence identifies the station, never the operator</td>
+</tr>
+<tr>
+<td>Event Dispatch</td>
+<td>Separate component</td>
+<td>Became the Event Bus and the Background Jobs</td>
+<td>Same responsibility, now with a precise scope</td>
+</tr>
+</tbody>
+</table>
+<h2 id="diagram">Diagram</h2>
+<p><img alt="Architecture diagram" src="../images/architecture.png" /></p>
+<h2 id="simplified-diagram-used-for-ms4-presentation">Simplified diagram (used for MS4 presentation)</h2>
+<p><img alt="Simplified Architecture diagram" src="../images/architecture-simple.png" /></p>
+<h3 id="color-coding">Color coding</h3>
+<p>The colors are the same as at MS2, with one addition.</p>
+<ul>
+<li><strong>Blue:</strong> user-facing; shown to the user or client.</li>
+<li><strong>Green:</strong> business logic and data flow.</li>
+<li><strong>Purple:</strong> integration with everything outside the core (data and AI).</li>
+<li><strong>Grey:</strong> external systems, not part of Ad Omnia.</li>
+<li><strong>Dashed border:</strong> sandboxed code, installed at run time.</li>
+</ul>
+<h2 id="components-private-side">Components: private side</h2>
+<p>The private side is the control room application. It runs on-premises, its proxy is bound to <code>localhost</code>, and it is served over HTTPS only.</p>
+<h3 id="frontend">Frontend</h3>
+<ul>
+<li><strong>Private Web App:</strong> the operator's application: map, incidents, resources, warnings, AI forecasts and recommendations, simulations and plugins. The map uses self-hosted vector tiles, so it works without internet access.</li>
+<li><strong>Web plugins:</strong> UI panels uploaded as a <code>.zip</code>. Each one runs in a sandboxed iframe on its own origin (<code>https://&lt;id&gt;.plugins.&lt;app host&gt;</code>) with a CSP that allows only its own files. It cannot read the app's page, storage or API, and it talks to the app only through <code>postMessage</code> (plugin API version 1), which grants only the permissions its manifest lists.</li>
+<li><strong>Reverse Proxy:</strong> the only container with a published port. It serves the web app at <code>/</code> and forwards <code>/api</code> to the CoreAPI, with rate limits and security headers.</li>
+</ul>
+<h3 id="coreapi">CoreAPI</h3>
+<p>The CoreAPI keeps the three layers of the MS2 design. A layer only imports the one below it, and the rule is checked by tests and by import-linter.</p>
+<ul>
+<li><strong>Presentation Layer</strong></li>
+<li><strong>API Routers:</strong> the REST API (<code>/api/*</code>). Request and response schemas are plain data, so an endpoint can never return a database row by accident.</li>
+<li><strong>Event Stream:</strong> Server-Sent Events (<code>/api/stream</code>) with live incidents, assets, alerts, warnings, data quality flags and source status.</li>
+<li><strong>Station Auth:</strong> login with a station licence, sessions with idle and absolute expiry, CSRF tokens, and blocking of an address after repeated failures.</li>
+<li><strong>Plugin Gateway:</strong> the routes through which the app installs, configures and switches plugins (<code>/api/plugins</code>) and reads their layers, datasets and panels (<code>/api/plugin-services/*</code>).</li>
+<li><strong>Business Layer</strong></li>
+<li><strong>Domain Services:</strong> the core business rules: incidents, assets and assignments, public warnings, alerts, recommendations and their decisions, simulations, risk and the audit log.</li>
+<li><strong>Promoter:</strong> copies new data from the Real Time DB into the Global DB, matching each record by <code>(source, external id)</code>, and holds a record that fails a data quality check (outside the territory, impossible movement, older than the current one, possible duplicate). See <a href="../promoter/">Promoter design notes</a>.</li>
+<li><strong>Plugin Manager:</strong> installs, switches and removes plugins, keeps their settings (secrets sealed with AES-256-GCM), and sends each connector the assignments of its own assets.</li>
+<li><strong>Event Bus:</strong> in-process events that feed the Event Stream, the alerts and the core data feed to plugins.</li>
+<li><strong>Background Jobs:</strong> tasks that run on their own: the incident forecast and zone risk refreshers, the risk ratings, the AI monitoring and the publisher of the public outbox.</li>
+<li><strong>Persistence and Integration Layer</strong></li>
+<li><strong>AI Client:</strong> the only code that talks to the AI service, over HTTP with the service token.</li>
+<li><strong>Road Router Client:</strong> asks the Road Router for routes and arrival times, adjusted for the traffic reported by plugins.</li>
+<li><strong>Repositories:</strong> SQL access to the Global DB (read and write) and to the Real Time DB (read only), each with its own least-privilege database role.</li>
+<li><strong>Plugin Broker Client:</strong> the only way from the core to a plugin, over HTTP with the broker token.</li>
+<li><strong>Public Publisher:</strong> signs the messages of the publication outbox with this instance's Ed25519 key and pushes them to the public side. Database triggers queue each message in the same transaction as the change, so nothing is lost and the private application never waits for the public side.</li>
+</ul>
+<h3 id="ai-service">AI Service</h3>
+<p>The AI service is on a network that only the CoreAPI joins, with no way out. Its container is read-only and has CPU, memory and process limits, and every route except <code>/health</code> needs the service token.</p>
+<ul>
+<li><strong>Prediction System:</strong> LightGBM models for incident risk, incident progression, occurrence risk per zone and the historical risk rating of every zone. See <a href="../prediction-api/">Prediction API</a>, <a href="../occurrence-risk/">Occurrence risk</a> and <a href="../incident-severity/">Incident severity</a>.</li>
+<li><strong>Optimization System:</strong> the dispatch engine. It proposes which units to send to an incident, solved by CP-SAT under a short time limit, with a greedy fallback that uses the same costs. See <a href="../dispatch-recommendations/">Dispatch recommendations</a>.</li>
+<li><strong>Training and Monitoring:</strong> builds datasets from snapshots of the Global DB, trains models, and checks calibration and drift. See <a href="../training-dataset/">Training dataset</a> and <a href="../ai-monitoring/">AI monitoring</a>.</li>
+<li><strong>Synthetic Generator:</strong> draws incidents and a fleet from the history for the simulations. See <a href="../simulation/">Simulation</a>.</li>
+<li><strong>AI Models:</strong> the models in production, mounted read-only. A model reaches it only when a person promotes it with the <code>ai_model_admin</code> tool, and the service checks the SHA-256 of every file against <code>registry.json</code> before it starts.</li>
+</ul>
+<h3 id="road-router">Road Router</h3>
+<p>Valhalla over the OpenStreetMap extract of Portugal, prepared on the first start and held locally. If it is not ready yet, the core answers that there are no routes, and the rest of the application keeps working.</p>
+<h3 id="data">Data</h3>
+<ul>
+<li><strong>Global DB:</strong> the operational record and the long-term history (incidents, assets, assignments, warnings, recommendations, audit log, plugins, stations). The schema is applied by a one-off <code>global_migrate</code> step, so the CoreAPI's own role cannot change tables or their triggers. The entities added since the data model milestone are in <a href="../core-extensions/">Core extensions</a>.</li>
+<li><strong>Real Time DB:</strong> the landing zone of ingestion, one JSON row per record and natural key. The ingestion worker can only insert into it, and the CoreAPI can only read it.</li>
+</ul>
+<h3 id="ingestion">Ingestion</h3>
+<ul>
+<li><strong>Connector Plugins:</strong> one container per data source (Fogos.pt, IPMA, Open-Meteo, OpenSky, AISstream, TomTom and FIWARE). Each one reaches the internet and the ingest gateway, and nothing else: no database, no Kafka, no core, no other plugin. The FIWARE connector also sends the assignments made in Ad Omnia back to the fleet's context broker. The contract is in <a href="../connector-contract/">Connector contract</a>.</li>
+<li><strong>Ingestion Worker:</strong> its ingest gateway receives each connector's manifest, batches and status, authenticated with a token derived for that connector alone. It validates every record again, asks the plugin broker whether the batch matches the connector's manifest, and writes it to the event log, then to the Real Time DB.</li>
+<li><strong>Event Log:</strong> Kafka topics between the gateway and the Real Time DB. <code>ingestion.raw</code> keeps everything that is stored. <code>ingestion.ephemeral</code> holds data that must not be stored, such as TomTom traffic, and Kafka drops it after 15 minutes.</li>
+</ul>
+<h3 id="plugins">Plugins</h3>
+<ul>
+<li><strong>Plugin Validation Broker:</strong> the only component that joins both the core network and the internal plugin network. It validates uploaded bundles, builds and runs their service containers through the Docker API, hands them their data imports, and checks every answer against the contract: unknown keys are dropped, records outside the data model are left out and logged, and each plugin has its own rate and deadline. See <a href="../plugin-extensions/">Plugin extensions</a>.</li>
+<li><strong>Service Plugins (sandboxed):</strong> services that add map layers, datasets and panels (today <code>active-incidents</code> and Aveiro Tech City Living Lab). They keep the three layers of the template and run read-only, as non-root, without Linux capabilities and with CPU, memory and process limits, on a network with no internet access.</li>
+<li><strong>Plugin DB:</strong> the plugins' own database, which the core never reads.</li>
+</ul>
+<h2 id="components-public-side">Components: public side</h2>
+<p>The public side is the citizens' emergency map. It stores only what an operator has published, and it has no way to reach the private side.</p>
+<ul>
+<li><strong>Public Web App:</strong> the emergency map with published incidents and warnings.</li>
+<li><strong>Reverse Proxy:</strong> HTTPS only, with rate limits and security headers. It sends <code>GET /api/public/*</code> to the Public API and <code>POST /api/ingest/*</code> to the Publish API, and anything else under <code>/api/</code> gets a 404.</li>
+<li><strong>Public API:</strong> read-only API for the web app, with a database account that can only <code>SELECT</code>. Field definitions are in <a href="../public-incident-fields/">Public incident fields</a>.</li>
+<li><strong>Publish API:</strong> the only service that can write to the Public DB. It accepts a message only if it is signed by a registered private instance.</li>
+<li><strong>Public DB:</strong> published incidents and warnings, and nothing else.</li>
+<li><strong>Snapshot:</strong> the last published state, rewritten after every publication. The proxy serves it, so citizens still see the last state if the APIs are down.</li>
+</ul>
+<h2 id="external-systems">External systems</h2>
+<ul>
+<li><strong>External Data APIs:</strong> the providers behind the connectors. Their licences and attribution are in <a href="../../ms3-construction/data-source-licenses/">Data source licenses</a> and <a href="../source-attributions/">Source attributions</a>.</li>
+<li><strong>FIWARE Context Broker (NGSI-LD):</strong> the system where a brigade's fleet publishes positions and reads its orders. In the demo it is the fleet simulator (<code>ad-omnia-fleet-simulator</code>: Orion-LD, MongoDB and OSRM), which stands in for a brigade's internal system.</li>
+</ul>
+<h2 id="main-flows">Main flows</h2>
+<p><strong>From a source to the operator's map</strong></p>
+<ol>
+<li>A connector fetches data from its provider and sends a batch to the ingest gateway.</li>
+<li>The worker validates it, the broker checks it against the connector's manifest, and it goes through Kafka into the Real Time DB.</li>
+<li>The Promoter copies it into the Global DB, or holds it as a data quality flag.</li>
+<li>The Event Bus announces the change, and the Event Stream shows it on every station's map.</li>
+</ol>
+<p><strong>From an operator's decision to the public map</strong></p>
+<ol>
+<li>An operator publishes an incident or issues a warning.</li>
+<li>A database trigger queues the public payload in the outbox, in the same transaction.</li>
+<li>The Public Publisher signs it and pushes it to the Publish API, retrying while the public side is unreachable.</li>
+<li>The Publish API checks the signature, writes the Public DB and rewrites the snapshot, and the Public API serves it to citizens.</li>
+</ol>
+<p><strong>From an incident to a dispatch</strong></p>
+<ol>
+<li>The CoreAPI sends the active incidents and resources to the AI service.</li>
+<li>The dispatch engine returns the suggested units, each with a justification and an estimated arrival.</li>
+<li>The operator accepts, adjusts or rejects them. Nothing is applied without that decision.</li>
+<li>For assets that came from a connector that <code>receives</code> assignments, such as FIWARE, the core sends the assignment to the connector through the broker, and the connector passes it to the fleet.</li>
+</ol>
+<h2 id="isolation-boundaries">Isolation boundaries</h2>
+<p>Each stack separates its services into Docker networks, and the tests of each repository check which service joins which network and which one can see which database.</p>
+<table>
+<thead>
+<tr>
+<th>Network</th>
+<th>Members</th>
+<th>Internet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>private_ingress</code></td>
+<td>Proxy</td>
+<td>Published on <code>localhost</code> only</td>
+</tr>
+<tr>
+<td><code>private_edge</code></td>
+<td>Proxy, web app, CoreAPI</td>
+<td>No (internal)</td>
+</tr>
+<tr>
+<td><code>private_core</code></td>
+<td>CoreAPI, ingestion worker, Kafka, Global DB, Real Time DB, Road Router, plugin broker</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>private_ai</code></td>
+<td>CoreAPI, AI service</td>
+<td>No (internal)</td>
+</tr>
+<tr>
+<td><code>plugin</code></td>
+<td>Plugin broker, service plugins, Plugin DB</td>
+<td>No (internal)</td>
+</tr>
+<tr>
+<td><code>connectors</code></td>
+<td>Ingestion worker, connector plugins</td>
+<td>Yes, for the providers</td>
+</tr>
+<tr>
+<td><code>public_ingress</code></td>
+<td>Public proxy</td>
+<td>Published</td>
+</tr>
+<tr>
+<td><code>public_edge</code></td>
+<td>Public proxy, public web app, Public API, Publish API</td>
+<td>No (internal)</td>
+</tr>
+<tr>
+<td><code>public_data</code></td>
+<td>Public API, Publish API, Public DB</td>
+<td>No (internal)</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Database</th>
+<th>Role</th>
+<th>Allowed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Global DB</td>
+<td><code>core_app</code> (CoreAPI)</td>
+<td>Read and write data; only insert and read on the audit log; no schema changes</td>
+</tr>
+<tr>
+<td>Real Time DB</td>
+<td><code>ingest_writer</code> (worker)</td>
+<td>Insert only</td>
+</tr>
+<tr>
+<td>Real Time DB</td>
+<td><code>core_reader</code> (CoreAPI)</td>
+<td>Read only</td>
+</tr>
+<tr>
+<td>Public DB</td>
+<td>Public API account</td>
+<td><code>SELECT</code> only</td>
+</tr>
+<tr>
+<td>Public DB</td>
+<td>Publish API account</td>
+<td>Read and write data; no schema changes</td>
+</tr>
+</tbody>
+</table>
+<p>The threats these boundaries answer are in the <a href="../../ms3-construction/threat_model/">Threat model</a>.</p>
+<h2 id="repositories-and-deployment">Repositories and deployment</h2>
+<table>
+<thead>
+<tr>
+<th>Repository</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ad-omnia-private</code></td>
+<td>Ties the private side together: <code>frontend-private</code>, <code>backend-private</code> (CoreAPI, AI service, ingestion worker, plugin broker, databases, nginx and the compose file) and <code>plugins</code></td>
+</tr>
+<tr>
+<td><code>ad-omnia-public</code></td>
+<td>Ties the public side together: <code>frontend-public</code> and <code>backend-public</code> (Public API, Publish API, Public DB, nginx)</td>
+</tr>
+<tr>
+<td><code>ad-omnia-fleet-simulator</code></td>
+<td>The simulated brigade fleet used in the demo</td>
+</tr>
+</tbody>
+</table>
+<p>Each side starts with <code>docker compose up --build</code>. <code>docker-compose.demo.yml</code> in <code>ad-omnia-private</code> starts both sides on one machine, and the <code>docker-compose.deploy.yml</code> files use the images published to GHCR instead of building them.</p>
+<h2 id="tech-stack">Tech stack</h2>
+<p><img alt="Tech stack diagram" src="../images/tech-stack.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Private and public web apps</td>
+<td>React 19, TypeScript, Vite, MapLibre GL, self-hosted PMTiles, Zustand, i18next, Tailwind CSS</td>
+</tr>
+<tr>
+<td>Reverse proxies and static files</td>
+<td>nginx 1.27 (unprivileged image)</td>
+</tr>
+<tr>
+<td>CoreAPI</td>
+<td>Python 3.12, FastAPI, Pydantic, SQLAlchemy (async) with asyncpg, Argon2id, Ed25519 (<code>cryptography</code>)</td>
+</tr>
+<tr>
+<td>AI service</td>
+<td>Python 3.12, FastAPI, LightGBM, Google OR-Tools (CP-SAT)</td>
+</tr>
+<tr>
+<td>Road Router</td>
+<td>Valhalla 3.9 over OpenStreetMap (Geofabrik extract of Portugal)</td>
+</tr>
+<tr>
+<td>Ingestion worker and connector plugins</td>
+<td>Python 3.12, Apache Kafka 3.9 (KRaft, no ZooKeeper)</td>
+</tr>
+<tr>
+<td>Plugin broker and service plugins</td>
+<td>Python 3.12, FastAPI, Docker Engine API</td>
+</tr>
+<tr>
+<td>Global DB</td>
+<td>PostgreSQL 16 with PostGIS</td>
+</tr>
+<tr>
+<td>Real Time DB</td>
+<td>TimescaleDB on PostgreSQL 16</td>
+</tr>
+<tr>
+<td>Plugin DB</td>
+<td>PostgreSQL 16</td>
+</tr>
+<tr>
+<td>Public API and Publish API</td>
+<td>PHP 8.3, Slim 4, php-fpm</td>
+</tr>
+<tr>
+<td>Public DB</td>
+<td>MySQL 8.4</td>
+</tr>
+<tr>
+<td>Fleet simulator (demo)</td>
+<td>FIWARE Orion-LD, MongoDB, OSRM</td>
+</tr>
+<tr>
+<td>Containers</td>
+<td>Docker and Docker Compose 2.20 or newer</td>
+</tr>
+<tr>
+<td>Quality and security checks</td>
+<td>pytest, Ruff, import-linter, Vitest, Playwright with axe-core, dependency-cruiser, deptrac, SonarQube, Gitleaks. Supply chain in CI: actions pinned by commit and images by digest, hashed lock files, pip-audit, npm audit, Composer audit, Trivy image scans, an OWASP ZAP scan and Dependabot</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-built-yet">Not built yet</h2>
+<p>These parts of the design are decided but do not run yet, so they are not in the diagram:</p>
+<ul>
+<li>The slow loop of the recommendation engine (future value of each unit, repositioning). Today's dispatch engine also uses straight-line travel times; the Road Router is used for the routes shown to the operator. See <a href="../resource-allocation/">Resource allocation and routing</a>.</li>
+<li>Local refinement of models and their automatic comparison on recent local data. Today a person promotes each model.</li>
+<li>Sharing events between agencies' instances.</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../../ms3-construction/presentation-3/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Presentation 3">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Presentation 3
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../connector-contract/" class="md-footer__link md-footer__link--next" aria-label="Next: Connector plugin contract">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Connector plugin contract
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Ad Omnia · University of Aveiro · <a href="../../../privacy/">Privacy</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Ad-Omnia" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.indexes", "navigation.footer", "toc.follow", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/home.js"></script>
+      
+        <script src="../../../javascripts/nav.js"></script>
+      
+        <script src="../../../javascripts/deck.js"></script>
+      
+        <script src="../../../javascripts/minutes.js"></script>
+      
+        <script src="../../../javascripts/videos.js"></script>
+      
+        <script src="../../../javascripts/theme.js"></script>
+      
+        <script src="../../../javascripts/cite.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,3024 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How the forecasts are checked against what happened once they are in use, and when and how the models are retrained">
+      
+      
+      
+        <link rel="canonical" href="https://ad-omnia.github.io/milestones/ms4-transition/ai-monitoring/">
+      
+      
+        <link rel="prev" href="../prediction-api/">
+      
+      
+        <link rel="next" href="../occurrence-risk/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/logo-mono-black.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>AI monitoring and retraining - Ad Omnia</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/fonts.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  
+  <link rel="icon" href="../../../assets/logo-mono-white.svg" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="../../../assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>document.documentElement.classList.add("ad-js");try{["ad-nav-collapsed","ad-toc-collapsed"].forEach(function(k){if(localStorage.getItem(k))document.documentElement.classList.add(k)})}catch(e){}</script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ai-monitoring-and-retraining" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Ad Omnia" class="md-header__button md-logo" aria-label="Ad Omnia" data-md-component="logo">
+      
+  <img src="../../../assets/logo-colour-black.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Ad Omnia
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              AI monitoring and retraining
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Ad-Omnia/ad-omnia.github.io" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ad-Omnia/ad-omnia.github.io
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../journey/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Journey
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Milestones
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../minutes/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Minutes
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../team/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Team
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+  
+    
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Ad Omnia" class="md-nav__button md-logo" aria-label="Ad Omnia" data-md-component="logo">
+      
+  <img src="../../../assets/logo-colour-black.svg" alt="logo">
+
+    </a>
+    Ad Omnia
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Ad-Omnia/ad-omnia.github.io" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ad-Omnia/ad-omnia.github.io
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../journey/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journey
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Milestones
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Milestones
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS1 - Inception
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS1 - Inception
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/project-description/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project description
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/calendar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/communication-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Communication plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/presentation-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS2 - Elaboration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS2 - Elaboration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/personas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Personas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/user-stories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User stories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/use-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/brand-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand identity guidelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/work-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ad Omnia work plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/presentation-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS3 - Construction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS3 - Construction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/threat_model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/gdpr-compliance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GDPR compliance analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/data-source-licenses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data source licenses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/software-licenses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software licenses and intellectual property
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/accessibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/videos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Videos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/presentation-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS4 - Transition
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS4 - Transition
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connector-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connector plugin contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promoter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Promoter: design notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugin-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugin extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-source-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data source updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../source-attributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Source attributions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../incident-severity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Incident severity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../public-incident-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public Incident Fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../training-dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Training dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prediction-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prediction API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI monitoring and retraining
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI monitoring and retraining
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-to-see-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where to see it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-stored" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is stored
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-a-forecast-is-judged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a forecast is judged
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-drift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input drift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flags
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-retrain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to retrain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-retrain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to retrain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-it-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../occurrence-risk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Occurrence risk forecast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../resource-allocation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource allocation and routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dispatch-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dispatch recommendations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 4 - Checkpoint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation-5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 5 - MS4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../minutes/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minutes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Minutes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-09-23_Minute1_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 1 · 23 Sep 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-09-30_Minute2_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 2 · 30 Sep 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-06_Minute3_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 3 · 6 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-07_Minute4_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 4 · 7 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-14_Minute5_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 5 · 14 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-29_Minute6_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 6 · 29 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-11-05_Minute7_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 7 · 5 Nov 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-12-07_Minute7_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 7 · 7 Dec 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../team/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-to-see-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where to see it
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-is-stored" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What is stored
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-a-forecast-is-judged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a forecast is judged
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-drift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input drift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flags
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-to-retrain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When to retrain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-to-retrain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How to retrain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-it-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where it lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+  
+
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+    <div class="ad-doc-actions">
+      
+        <a class="ad-doc-action" href="../ai-monitoring.md" download target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Markdown
+        </a>
+      
+      <button class="ad-doc-action ad-doc-action--icon" type="button" onclick="window.print()" title="Print" aria-label="Print">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+      </button>
+    </div>
+  
+  
+                  
+
+
+  
+  
+
+
+<h1 id="ai-monitoring-and-retraining">AI monitoring and retraining</h1>
+<p class="ad-lede">A model that was good on its test days can stop being good once it is in use: the fire seasons change, the sources change, the data that reaches it changes. This page explains how the platform checks every forecast against what really happened, what it flags, and the criteria the team uses to decide when a model has to be retrained.</p>
+
+<h2 id="summary">Summary</h2>
+<ul>
+<li><strong>Every automatic forecast is stored</strong> with its model version, the dataset it came from, its inputs, its confidence and when it was made. Each one can be traced back to what produced it.</li>
+<li><strong>Once its horizon has passed, it is compared with what happened.</strong> For an incident forecast: was the incident still open at that moment? For an <a href="../occurrence-risk/">occurrence risk forecast</a>: did an incident of that type start in that municipality that day? The scores are the same as in the <a href="../training-dataset/">model evaluation</a>: Brier score, log loss and AUC, next to a baseline.</li>
+<li><strong>One monitor per kind of forecast.</strong> Each kind of stored forecast has a monitor that says how it is compared with what happened and which inputs are checked for drift. Today there is one for the incident progression and one for the occurrence risk of each type in <code>RISK_FORECAST_TYPES</code>. Adding a kind of forecast means adding a monitor, not changing the checks.</li>
+<li><strong>Four things are watched:</strong> the accuracy over time, whether the probabilities and the confidence can be trusted, whether the inputs have moved away from the training data, and the state of the AI service. The <a href="../dispatch-recommendations/">dispatch recommendations</a> are reported too: they have no outcome to compare with, so how the engine answered and how the stations decided is their measure.</li>
+<li><strong>The platform flags; the team decides.</strong> A flag never retrains anything on its own. The criteria below say when a flag is a reason to retrain, and the decision is recorded by a person.</li>
+<li><strong>The thresholds are the team's proposal</strong> and are still to be agreed with the advisors.</li>
+</ul>
+<h2 id="where-to-see-it">Where to see it</h2>
+<p>In the private application, <strong>Definições → Estado da IA</strong>. It is available to authenticated stations only: every request carries the station number, and the CoreAPI refuses it without one. All its text is in Portuguese.</p>
+<table>
+<thead>
+<tr>
+<th>Part of the page</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status</td>
+<td>Alerts and warnings of the last 30 days, what could not be checked and why, and whether retraining is suggested</td>
+</tr>
+<tr>
+<td>Models in production</td>
+<td>Which snapshot answers the forecasts, who promoted it and when; per occurrence-risk type, whether the model or the historical rate is served and why, whether its probabilities are calibrated, and its scores on its own test days (skill over the historical rate, forecast over observed, seasons in which it wins, AUC)</td>
+</tr>
+<tr>
+<td>Key figures</td>
+<td>Skill over the baseline, calibration error, share of failed requests to the AI service, inputs that changed</td>
+</tr>
+<tr>
+<td>Forecast accuracy</td>
+<td>Per monitor, model and horizon: forecasts compared, Brier score, baseline, skill, AUC and hit rate, and the Brier score over time next to the baseline. One line per monitor with its own counts; how each kind of forecast is compared opens on request. With nothing compared yet, how many forecasts are waiting and when they will be (right after the database is emptied, none has been)</td>
+</tr>
+<tr>
+<td>Reliability</td>
+<td>A reliability diagram (forecast against what happened) and the hit rate per level of confidence</td>
+</tr>
+<tr>
+<td>Input data</td>
+<td>Per variable, the Population Stability Index (PSI) against the training fires, and the mean in training against the recent mean</td>
+</tr>
+<tr>
+<td>Dispatch recommendations</td>
+<td>Recommendations in the period, how many the OR-Tools solver proved optimal, how often the greedy fallback answered and why, and the stations' decisions: accepted, adjusted, rejected, superseded and still pending. The acceptance rate counts accepted and adjusted among those decided</td>
+</tr>
+<tr>
+<td>AI service</td>
+<td>Requests, errors and response time per period and per endpoint, and the latest errors</td>
+</tr>
+</tbody>
+</table>
+<p>The accuracy, the drift and the flags take seconds of database queries and calls to the AI service. Each is computed once and kept for 2 minutes (<code>MONITORING_CACHE_SECONDS</code>), and the flags reuse the same accuracy and drift. Opening the page again, or two stations opening it at once, does not compute them again. Figures can therefore be up to 2 minutes old.</p>
+<h2 id="what-is-stored">What is stored</h2>
+<p>The CoreAPI makes the forecast of every open incident without anyone asking: a background task looks every minute for open incidents with no forecast in the last hour, those never forecast first, and asks the AI service. Each horizon (1, 3 and 6 hours) is one row of <code>prediction</code> in the Global DB:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model_version</code></td>
+<td>The model that answered</td>
+</tr>
+<tr>
+<td><code>input_data</code></td>
+<td>The request sent (type, severity, zone, place, start, the weather of the day) and what the AI service says it used, including the dataset (<code>snapshot</code>)</td>
+</tr>
+<tr>
+<td><code>confidence_level</code>, <code>risk_score</code>, <code>time_horizon</code></td>
+<td>The forecast</td>
+</tr>
+<tr>
+<td><code>generated_at</code>, <code>input_data_timestamp</code></td>
+<td>When it was made, and the moment of the data it started from</td>
+</tr>
+<tr>
+<td><code>details</code></td>
+<td>The rest of the horizon: interval of the risk score, large-fire chance, the projected areas</td>
+</tr>
+<tr>
+<td><code>origin</code></td>
+<td><code>automatic</code>, or <code>manual</code> for a scenario a station ran by hand (with <code>created_by</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>At most one forecast per incident, model and horizon is stored per hour, so an incident opened many times does not fill the table with the same forecast. Forecasts of the same incident made hours apart are kept on purpose: the 6 hour forecast made at 10:00 and the 1 hour forecast made at 15:00 both point at 16:00, and comparing them shows how accuracy falls with the horizon.</p>
+<p><strong>Manual scenarios are never judged.</strong> A station can ask for a forecast with the weather or terrain it chooses, to test a scenario. Its inputs are hypothetical, so there is nothing real to compare it with: it is stored as <code>manual</code> and left out of every score.</p>
+<p><strong>Occurrence risk forecasts are stored the same way</strong>, one row per municipality and day of each daily issue, with the municipality in <code>zone</code>, the days ahead in <code>time_horizon</code>, and the level, the factors and the weather in <code>details</code>. Every issue is kept; see <a href="../occurrence-risk/">Occurrence risk</a>.</p>
+<p><strong>Every call to the AI service is logged</strong> (<code>ai_call_log</code>): endpoint, response time, and the error when it failed. The pages of a training upload are not, as they are not requests to monitor. A call the AI service answered with "nothing to answer from yet" (no dataset built: a 503 without <code>Retry-After</code>; or no incidents of the type asked: a 404 with its reason) is logged as <strong>not ready</strong>: it says the models have not been trained, not that the service fails, so it counts neither as an error nor in the response times. A busy AI service (503 with <code>Retry-After</code>) and a missing token (a bare 404) are errors.</p>
+<h2 id="how-a-forecast-is-judged">How a forecast is judged</h2>
+<table>
+<thead>
+<tr>
+<th>Monitor</th>
+<th>The forecast is</th>
+<th>What happened is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>incident_progression</code></td>
+<td>The chance the incident is still open at the horizon</td>
+<td>When the incident ended, as it is now: its end date, or its last update if its source closed it without one</td>
+</tr>
+<tr>
+<td><code>occurrence_risk/&lt;type&gt;</code></td>
+<td>The chance of at least one incident of the type in the municipality that day</td>
+<td>Whether a source reported an incident of that type starting there that day (Lisbon time). Incidents created by operators do not count, as in the training data</td>
+</tr>
+</tbody>
+</table>
+<p>An occurrence forecast enters the scores once its day has ended, plus the same 3 hours. Its horizon is the days ahead: the forecast for today, for tomorrow made today, and so on, are scored apart.</p>
+<p>For the incident progression, the forecast is "the chance the incident is still open at the horizon". What happened is read from the incident as it is now: still open (not ended, or ended after the horizon) or ended before it. An incident that a source closed without an end date ended at its last update, when the source closed it. Until December 2026, these incidents counted as still open for ever: on a local copy, 2 284 incidents were affected.</p>
+<p>A forecast enters the scores only when:</p>
+<ul>
+<li><strong>its horizon has passed, plus 3 hours.</strong> Sources can report that a fire ended a while after it did. The 3 hours leave room for that, and because the outcome is read when the page is opened, a late end date still corrects the score;</li>
+<li><strong>the incident was open when the forecast was made.</strong> A forecast for an incident already closed says nothing about the model;</li>
+<li><strong>it is automatic.</strong> Manual scenarios are left out;</li>
+<li><strong>the outcome is known.</strong> The incident ended by the horizon, or a source still reported it at the horizon, or no source reports it (an operator closes it). An incident that its sources stopped reporting before the horizon may have ended unseen, for example when a Fogos.pt feed goes down, so it is not judged;</li>
+<li><strong>it is an emergency.</strong> Fogos.pt support operations (road cleaning, national assistance operations) stay open for months. They are not forecast and not judged. Before this rule, they made up 57% of the forecasts compared and pushed the skill to about −20.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Score</th>
+<th>Reads as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Brier score</td>
+<td>Mean squared error of the probability. 0 is perfect, lower is better</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>The Brier score of always forecasting the share of incidents still open at that horizon in the same period. A forecaster with no skill but a good sense of how long incidents last</td>
+</tr>
+<tr>
+<td>Skill</td>
+<td>1 − Brier ÷ baseline. Above 0 the model beats the baseline, 0 is no better, below 0 is worse</td>
+</tr>
+<tr>
+<td>AUC</td>
+<td>Whether the incidents that stayed open got higher forecasts than those that closed. 0.5 is chance, 1 is perfect</td>
+</tr>
+<tr>
+<td>Hit rate</td>
+<td>Share right when a forecast of 50% or more is read as "still open"</td>
+</tr>
+<tr>
+<td>Calibration error</td>
+<td>Of the forecasts of about 30%, did about 30% stay open? The gap between forecast and outcome, averaged over all forecasts</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Confidence.</strong> The forecasts the AI service was more confident about should be right more often. The page shows the hit rate and Brier score per band of confidence. If they do not improve with the confidence, the stated confidence cannot be trusted.</p>
+<p>A model is told apart by its version and the dataset it was computed from (<code>baseline-outcomes-v1 @ 20261115T224118Z</code>). A model retrained on a newer dataset therefore appears on its own row, next to the one it replaces.</p>
+<h2 id="input-drift">Input drift</h2>
+<p>The models learned from the real rural fires of their dataset. If the weather the forecasts get today is unlike that, the model is answering outside what it knows. For each variable the platform compares the inputs of the recent forecasts (one per incident, so a fire forecast every hour counts once) with the fires the model was trained on, using the Population Stability Index:</p>
+<table>
+<thead>
+<tr>
+<th>PSI</th>
+<th>Reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Below 0.1</td>
+<td>Stable</td>
+</tr>
+<tr>
+<td>0.1 to 0.25</td>
+<td>Moderate change</td>
+</tr>
+<tr>
+<td>0.25 or more</td>
+<td>Significant change</td>
+</tr>
+<tr>
+<td>Fewer than 30 incidents</td>
+<td>Not enough data to say</td>
+</tr>
+</tbody>
+</table>
+<p>The variables are the maximum temperature, minimum relative humidity, maximum wind, precipitation, and the hour and month the fire started (Lisbon time). The AI service holds the training data, so it computes the index; the CoreAPI sends it only the numbers.</p>
+<p>For the occurrence risk, the inputs are those of the same-day forecast of each municipality and day (the weather and the month), compared with the municipality-days of the training data of that type. Each monitor names the training data it is compared with.</p>
+<p><strong>The recent inputs are compared with the same months of the training data.</strong> The training data span the whole year, so November weather set against all of it would always read as drift, and the season would raise alerts every autumn and spring. When the months of the recent inputs are known (they always are), the AI service compares them only with the training rows of those months: a normal November reads as stable, a November heatwave still as drift. The months compared are in the answer (<code>reference_months</code>).</p>
+<p><strong>Drift is judged only over at least 7 days of forecasts</strong> (<code>MONITORING_DRIFT_MIN_DAYS</code>). The 278 municipalities of one day share that day's weather: a day of forecasts is a few days of weather, not 1 112 independent values. Until the forecasts cover 7 different days, the page says there are too few days to judge, and raises nothing. This matters most right after the database is emptied.</p>
+<p><strong>Month and hour drift with the season, and that is expected.</strong> A drift on month or hour alone is never a reason to retrain, so it is raised as a warning only, whatever its size. A drift on the weather is.</p>
+<h2 id="flags">Flags</h2>
+<p>The flags look at the last 30 days. Fewer than 30 compared forecasts, or 30 requests, raise nothing: a few bad forecasts are not a trend. The page then says what could not be checked.</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Raised when</th>
+<th>Level</th>
+<th>Setting (CoreAPI)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accuracy</td>
+<td>A model and horizon no longer beats the baseline (skill below 0)</td>
+<td>Alert</td>
+<td><code>MONITORING_MIN_BRIER_SKILL</code> = 0</td>
+</tr>
+<tr>
+<td>Calibration</td>
+<td>The calibration error of a model is above 0.10</td>
+<td>Warning</td>
+<td><code>MONITORING_MAX_CALIBRATION_ERROR</code> = 0.10</td>
+</tr>
+<tr>
+<td>Input drift</td>
+<td>A weather variable has a PSI of 0.25 or more</td>
+<td>Alert</td>
+<td><code>MONITORING_DRIFT_PSI</code> = 0.25</td>
+</tr>
+<tr>
+<td>Input drift</td>
+<td>The hour or the month has a PSI of 0.25 or more</td>
+<td>Warning (it follows the season)</td>
+<td></td>
+</tr>
+<tr>
+<td>Input drift</td>
+<td>A variable has a PSI from 0.1 to 0.25</td>
+<td>Warning</td>
+<td></td>
+</tr>
+<tr>
+<td>AI service, errors</td>
+<td>More than 10% of the requests it worked on failed (not ready ones left out)</td>
+<td>Alert</td>
+<td><code>MONITORING_MAX_ERROR_RATE</code> = 0.10</td>
+</tr>
+<tr>
+<td>AI service, speed</td>
+<td>95% of the requests to an endpoint an operator waits for (the incident forecast) take longer than 5 seconds. Background calls (the daily occurrence forecast, the drift check) are not held to it</td>
+<td>Warning</td>
+<td><code>MONITORING_MAX_P95_MS</code> = 5000</td>
+</tr>
+</tbody>
+</table>
+<p>Every monitor is checked with the same thresholds, and each flag names its monitor. The period is <code>MONITORING_WINDOW_DAYS</code> (30), the minimum sample <code>MONITORING_MIN_SAMPLE</code> (30) and the wait after a horizon <code>MONITORING_GRACE_SECONDS</code> (10 800). The page shows the limits in force.</p>
+<h2 id="when-to-retrain">When to retrain</h2>
+<p>The page suggests a retrain when there is an accuracy or a drift alert. The team then decides, with these criteria.</p>
+<p><strong>Retrain when any of these holds:</strong></p>
+<ol>
+<li><strong>The model no longer beats the baseline.</strong> An accuracy alert (skill below 0 over at least 30 compared forecasts in 30 days) for any horizon. If it holds for one horizon only, look at that horizon first: the 6 hour forecast is the hardest and the first to fall.</li>
+<li><strong>The weather inputs have changed significantly.</strong> A drift alert (PSI of 0.25 or more) on temperature, humidity, wind or precipitation, against the same months of the training data, over at least 30 forecasts and 7 days. The model is answering for weather it did not learn from.</li>
+<li><strong>The probabilities stay wrong.</strong> A calibration warning in two 30-day periods in a row. A single period can be one unusual week of fires.</li>
+<li><strong>A fire season has ended.</strong> Once a year, after the critical period of rural fires (from October), with that season's fires and weather in the dataset. This also brings in the history of resources the Fogos.pt plugin keeps for each incident, which the next models need.</li>
+<li><strong>A source the model learned from has changed</strong> (a new source, a source that stopped, a change in how a source reports). The training data no longer looks like what arrives.</li>
+</ol>
+<p><strong>Do not retrain because of:</strong></p>
+<ul>
+<li><strong>AI service errors or slowness.</strong> They are a problem of the service, not of the model: look at the latest errors, the resources of the AI service and its logs.</li>
+<li><strong>A drift on month or hour alone.</strong> It follows the season (see above).</li>
+<li><strong>A moderate drift alone</strong>, or a flag on fewer than 30 forecasts.</li>
+<li><strong>A single bad day or week.</strong> The flags look at 30 days for that reason.</li>
+</ul>
+<p><strong>Before retraining, check the data.</strong> A sudden drop can come from a source that changed, an incident that was never closed (it stays "still open" for ever and pushes the baseline up), or weather that stopped arriving. A model retrained on broken data is worse, not better.</p>
+<h2 id="how-to-retrain">How to retrain</h2>
+<ol>
+<li>
+<p><strong>Take a new snapshot from the Global DB and train on it.</strong> From the private backend repository:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">AI_SERVICE_TOKEN</span><span class="o">=</span>...<span class="w">   </span><span class="c1"># the same token the CoreAPI uses; never passed as an option</span>
+python<span class="w"> </span>tools/send_snapshot_from_db.py<span class="w"> </span>--dsn<span class="w"> </span>postgresql://user:pass@host/globaldb<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--service<span class="w"> </span>http://ai_service:8000<span class="w"> </span>--start<span class="w"> </span><span class="m">2013</span>-01-01<span class="w"> </span>--end<span class="w"> </span>&lt;yesterday&gt;<span class="w"> </span>--train
+</code></pre></div>
+<p>The CoreAPI repositories read the tables, the AI Client sends them, and the AI service builds the dataset and trains the models. The models are evaluated on their test days as part of the training (<code>model_metrics</code> in the snapshot status). A trained model stays in its snapshot and is not used yet.
+2. <strong>Check the results before relying on them.</strong> The new model has to beat the baseline on its test days by the margins of the <a href="../training-dataset/">model evaluation</a> (0.01 of AUC, or 2% of an error), and must not do worse than the model it replaces on the same test. For the occurrence risks, read the <strong>Probabilities</strong> table of <code>evaluation.md</code> too: the probabilities are recalibrated on the validation days, and a type is served by its model only if, calibrated, it beats the historical rate by at least 2% in Brier score and in 3 of the 4 seasons (otherwise the platform serves the historical rate and says so). Both can be scored again with one command each: <code>python -m dataset.model --dataset &lt;snapshot&gt;/dataset</code> and <code>python -m dataset.fire_progression --dataset &lt;snapshot&gt;/dataset</code>. A snapshot trained before the calibration existed is brought up to date without training it again: <code>python -m dataset.recalibrate --snapshot &lt;snapshot&gt;</code>, then promote it again.
+3. <strong>Promote it, or leave it out.</strong> Only a promoted model answers forecasts. If it passed step 2, promote it with the <code>ai_model_admin</code> tool (no network, no token) and restart the AI service:</p>
+<div class="highlight"><pre><span></span><code>docker<span class="w"> </span>compose<span class="w"> </span>run<span class="w"> </span>--build<span class="w"> </span>--rm<span class="w"> </span>ai_model_admin<span class="w"> </span>promote<span class="w"> </span>&lt;snapshot&gt;<span class="w"> </span>--by<span class="w"> </span><span class="s2">"&lt;name&gt;"</span>
+docker<span class="w"> </span>compose<span class="w"> </span>restart<span class="w"> </span>ai_service
+</code></pre></div>
+<p>The promotion copies the snapshot's models from <code>ai_data</code> to <code>ai_promoted</code>, which the AI service mounts read-only, and records the SHA-256 of every file, the snapshot, who promoted it and when. Only data formats are accepted (LightGBM text models, JSON, CSV), never a file that could run code when loaded. If the promotion fails, the model in production stays as it was. A model that fails step 2 is simply not promoted: the service keeps the one it has.
+4. <strong>Watch the new model.</strong> It appears in the monitoring as its own row, <code>version @ snapshot</code>, next to the old one. Compare them over the next 30 days.
+5. <strong>Record the decision</strong>: who decided, why, the snapshot, and the test results, in the meeting minutes.</p>
+</li>
+</ol>
+<p>The AI service checks the promoted files against their recorded hashes before it starts and again before it loads them, and refuses to start if one differs, is missing or is not recorded. With nothing promoted, it starts and takes the projected area and the large-fire chance from the history of past fires. The risk score still comes from the latest dataset built, which a new snapshot replaces as soon as it is built.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li><strong>Of the incident forecasts, only the chance that the incident is still open is judged.</strong> The Global DB holds no final burnt area for incidents, so the projected area and the large-fire chance cannot be scored in use yet. They are judged only on the test days of the <a href="../prediction-api/">Prediction API</a> evaluation.</li>
+<li><strong>The baseline model is the one in use.</strong> Until a trained model answers the risk score, the forecasts compared are those of <code>baseline-outcomes-v1</code>, and the comparison is with a forecaster with no skill. Once a trained model answers, both can be compared on the same incidents.</li>
+<li><strong>The outcome is only as good as the sources.</strong> An incident a source keeps listing as open counts as still open, even if it ended long ago. Fogos.pt lists some incidents as active for weeks.</li>
+<li><strong>The response times are seen from the CoreAPI</strong>, the AI service's only caller. They include the network between the two.</li>
+<li><strong>The input drift covers the raw weather, the hour and the month.</strong> The fire weather indices and the terrain are computed inside the AI service and are not stored with each forecast.</li>
+<li><strong>After the database is emptied, nothing can be judged for a while.</strong> Every stored forecast goes with it: the first incident forecasts are compared about 4 hours after they are made (a 1 hour horizon and 3 hours of grace), the first occurrence forecasts the next day at 03:00, and the drift after 7 days of forecasts. Until then the page says so; it does not mean the forecasts are wrong.</li>
+<li><strong>Occurrence outcomes depend on the sources' coverage.</strong> A day a source did not report counts as a day with no incident in every municipality.</li>
+<li><strong>Forecasts of counts and amounts have no monitor yet.</strong> Every monitor today scores a probability against a yes or no outcome; arrivals, durations or areas would need a monitor with their own scores.</li>
+<li><strong>The call log has no retention yet.</strong> It grows with the forecasts, a few rows an hour per open incident.</li>
+</ul>
+<h2 id="where-it-lives">Where it lives</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Code (private repositories)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Storing the forecasts</td>
+<td><code>core_api/app/persistence/repositories/prediction.py</code></td>
+</tr>
+<tr>
+<td>Automatic forecasts of the open incidents</td>
+<td><code>core_api/app/business/services/forecast_refresher.py</code></td>
+</tr>
+<tr>
+<td>Manual scenarios</td>
+<td><code>POST /api/forecasts/scenario</code>, <code>core_api/app/presentation/routers/scenarios.py</code></td>
+</tr>
+<tr>
+<td>Scores (Brier, log loss, AUC, calibration)</td>
+<td><code>core_api/app/business/domain/forecast_scores.py</code></td>
+</tr>
+<tr>
+<td>The monitors (one per kind of forecast)</td>
+<td><code>core_api/app/business/services/monitors.py</code></td>
+</tr>
+<tr>
+<td>Accuracy, operations, drift and flags</td>
+<td><code>core_api/app/business/services/monitoring.py</code></td>
+</tr>
+<tr>
+<td>Endpoints</td>
+<td><code>GET /api/ai/monitoring/monitors</code>, <code>/accuracy</code>, <code>/operations</code>, <code>/drift</code>, <code>/flags</code>, <code>/models</code>, <code>/dispatch</code>; <code>accuracy</code> and <code>drift</code> take <code>monitor</code></td>
+</tr>
+<tr>
+<td>Models in production</td>
+<td><code>GET /models</code>, <code>ai_service/app/models_info.py</code></td>
+</tr>
+<tr>
+<td>Call log</td>
+<td><code>ai_call_log</code>, written by the AI Client (<code>core_api/app/persistence/ai_client.py</code>)</td>
+</tr>
+<tr>
+<td>Drift against the training data</td>
+<td><code>POST /monitoring/drift</code>, <code>ai_service/app/monitoring.py</code></td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td><code>frontend-private/src/sections/settings/AiMonitoringSettings.tsx</code></td>
+</tr>
+<tr>
+<td>Retraining from the database</td>
+<td><code>tools/send_snapshot_from_db.py</code></td>
+</tr>
+<tr>
+<td>Promotion and the hash registry</td>
+<td><code>ai_service/app/model_promotion.py</code>, <code>ai_service/app/model_registry.py</code></td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../prediction-api/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Prediction API">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Prediction API
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../occurrence-risk/" class="md-footer__link md-footer__link--next" aria-label="Next: Occurrence risk forecast">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Occurrence risk forecast
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Ad Omnia · University of Aveiro · <a href="../../../privacy/">Privacy</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Ad-Omnia" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.indexes", "navigation.footer", "toc.follow", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/home.js"></script>
+      
+        <script src="../../../javascripts/nav.js"></script>
+      
+        <script src="../../../javascripts/deck.js"></script>
+      
+        <script src="../../../javascripts/minutes.js"></script>
+      
+        <script src="../../../javascripts/videos.js"></script>
+      
+        <script src="../../../javascripts/theme.js"></script>
+      
+        <script src="../../../javascripts/cite.js"></script>
+      
+    
+  </body>
+</html>

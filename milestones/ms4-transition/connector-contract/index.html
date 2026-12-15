@@ -1,0 +1,3977 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="How a data connector plugs into the ingestion worker, what the contract guarantees, how its data reaches the API, and how to write a new one">
+      
+      
+      
+        <link rel="canonical" href="https://ad-omnia.github.io/milestones/ms4-transition/connector-contract/">
+      
+      
+        <link rel="prev" href="../architecture/">
+      
+      
+        <link rel="next" href="../promoter/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/logo-mono-black.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Connector plugin contract - Ad Omnia</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/fonts.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  
+  <link rel="icon" href="../../../assets/logo-mono-white.svg" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="../../../assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>document.documentElement.classList.add("ad-js");try{["ad-nav-collapsed","ad-toc-collapsed"].forEach(function(k){if(localStorage.getItem(k))document.documentElement.classList.add(k)})}catch(e){}</script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#connector-plugin-contract" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Ad Omnia" class="md-header__button md-logo" aria-label="Ad Omnia" data-md-component="logo">
+      
+  <img src="../../../assets/logo-colour-black.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Ad Omnia
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Connector plugin contract
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Ad-Omnia/ad-omnia.github.io" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ad-Omnia/ad-omnia.github.io
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../journey/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Journey
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Milestones
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../minutes/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Minutes
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../team/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Team
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+  
+    
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Ad Omnia" class="md-nav__button md-logo" aria-label="Ad Omnia" data-md-component="logo">
+      
+  <img src="../../../assets/logo-colour-black.svg" alt="logo">
+
+    </a>
+    Ad Omnia
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Ad-Omnia/ad-omnia.github.io" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ad-Omnia/ad-omnia.github.io
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../journey/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journey
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Milestones
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Milestones
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS1 - Inception
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS1 - Inception
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/project-description/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project description
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/calendar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/communication-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Communication plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/presentation-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS2 - Elaboration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS2 - Elaboration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/personas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Personas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/user-stories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User stories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/use-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/brand-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand identity guidelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/work-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ad Omnia work plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/presentation-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS3 - Construction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS3 - Construction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/threat_model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/gdpr-compliance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GDPR compliance analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/data-source-licenses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data source licenses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/software-licenses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software licenses and intellectual property
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/accessibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/videos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Videos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/presentation-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS4 - Transition
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS4 - Transition
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connector plugin contract
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connector plugin contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#connectors-are-ingestion-plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connectors are ingestion plugins
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Connectors are ingestion plugins">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#map-layers-and-tracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map layers and tracks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assignments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Assignments
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data flow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data flow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-reaches-the-global-db-and-the-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What reaches the Global DB and the API
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#responsibilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Responsibilities
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Responsibilities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#manifest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifest
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#feed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Feed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#emit-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Emit modes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ephemeral-feeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ephemeral feeds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conventions-for-the-core-rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions for the core rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-host-guarantees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the host guarantees
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the host guarantees">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rejected-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rejected records
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#state-between-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State between runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#source-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source status
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#behind-the-plugin-broker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Behind the plugin broker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#switched-off-by-an-operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Switched off by an operator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failure-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure isolation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-a-new-connector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing a new connector
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Writing a new connector">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rules-of-thumb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules of thumb
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing-a-connector-with-the-mock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing a connector with the mock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connectors-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connectors today
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#known-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promoter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Promoter: design notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugin-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugin extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-source-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data source updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../source-attributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Source attributions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../incident-severity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Incident severity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../public-incident-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public Incident Fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../training-dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Training dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prediction-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prediction API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-monitoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI monitoring and retraining
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../occurrence-risk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Occurrence risk forecast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../resource-allocation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource allocation and routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dispatch-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dispatch recommendations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 4 - Checkpoint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation-5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 5 - MS4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../minutes/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minutes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Minutes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-09-23_Minute1_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 1 · 23 Sep 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-09-30_Minute2_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 2 · 30 Sep 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-06_Minute3_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 3 · 6 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-07_Minute4_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 4 · 7 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-14_Minute5_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 5 · 14 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-29_Minute6_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 6 · 29 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-11-05_Minute7_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 7 · 5 Nov 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-12-07_Minute7_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 7 · 7 Dec 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../team/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#connectors-are-ingestion-plugins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connectors are ingestion plugins
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Connectors are ingestion plugins">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#map-layers-and-tracks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map layers and tracks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#assignments" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Assignments
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-flow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data flow
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Data flow">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-reaches-the-global-db-and-the-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What reaches the Global DB and the API
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The contract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#responsibilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Responsibilities
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Responsibilities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#manifest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Manifest
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#feed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Feed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#emit-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Emit modes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ephemeral-feeds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ephemeral feeds
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conventions-for-the-core-rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions for the core rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-host-guarantees" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the host guarantees
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What the host guarantees">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rejected-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rejected records
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#state-between-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State between runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#source-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source status
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#behind-the-plugin-broker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Behind the plugin broker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#switched-off-by-an-operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Switched off by an operator
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failure-isolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure isolation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-a-new-connector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing a new connector
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Writing a new connector">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rules-of-thumb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules of thumb
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing-a-connector-with-the-mock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing a connector with the mock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#connectors-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connectors today
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#known-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+  
+
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+    <div class="ad-doc-actions">
+      
+        <a class="ad-doc-action" href="../connector-contract.md" download target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Markdown
+        </a>
+      
+      <button class="ad-doc-action ad-doc-action--icon" type="button" onclick="window.print()" title="Print" aria-label="Print">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+      </button>
+    </div>
+  
+  
+                  
+
+
+  
+  
+
+
+<h1 id="connector-plugin-contract">Connector plugin contract</h1>
+<p>A connector brings one external data source into Ad Omnia. The contract is the only thing a connector has to know: it fetches raw data and translates it to the <a href="../../ms2-elaboration/data-model/">common data model</a>. Scheduling, retries, health, validation, de-duplication and delivery belong to the <strong>host</strong>, and promotion to the core database and the API belong to the <strong>Promoter</strong>, so a new source can be added without changes to the core platform.</p>
+<p>Source: <code>ingestion_worker/app/connector.py</code> (contract and host), <code>models.py</code> (rows), <code>common.py</code> (HTTP helpers), <code>connector_runner.py</code> (what runs a connector in its container), <code>gateway.py</code> (the worker's door for those containers), <code>broker_gate.py</code> (the plugin broker check), <code>mock_connector.py</code> (living example). The connectors themselves are in <code>ingestion/&lt;id&gt;/</code> of the plugins repo. The Promoter is <code>core_api/app/business/services/promoter.py</code>.</p>
+<h2 id="connectors-are-ingestion-plugins">Connectors are ingestion plugins</h2>
+<p>Every connector is a plugin like any other: a bundle (<code>manifest.json</code> and <code>service/</code>) installed, configured, switched
+and removed in the app (Plugins). Its manifest says <code>"contributes": ["ingestion", "service"]</code>, the kinds of data it
+<code>provides</code> (shown as "Contribui com") and its <code>settings</code> (environment variables of its service: keys, interval,
+options). What makes it an ingestion plugin:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Ingestion plugin</th>
+<th>Other plugin with a service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Purpose</td>
+<td>Bring external data in</td>
+<td>Extra features and analysis for the private app</td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>FROM ${BASE}</code>: the ingestion worker's image (this contract and its runner, <code>app/connector_runner.py</code>)</td>
+<td>Its own</td>
+</tr>
+<tr>
+<td>Runs in</td>
+<td>Its own container, <code>adomnia-ingestion-&lt;id&gt;</code>, on the <code>connectors</code> network</td>
+<td>Its own container on the internal <code>plugin</code> network</td>
+</tr>
+<tr>
+<td>Reaches</td>
+<td>The internet (its source) and the ingest gateway of the worker; no database, Kafka, core or other plugin</td>
+<td>The plugin broker only</td>
+</tr>
+<tr>
+<td>Hands its data to</td>
+<td>The ingest gateway (<code>app/gateway.py</code>), with a token of its own id: checked again, then the plugin broker, then Kafka</td>
+<td>The plugin broker, on request</td>
+</tr>
+<tr>
+<td>Settings and keys</td>
+<td>Set in the app; keys stored encrypted (<code>PLUGIN_SECRETS_KEY</code>), given to its service through the broker</td>
+<td>None</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>plugin container ──HTTP──▶ ingest gateway (worker) ──▶ plugin broker check ──▶ Kafka ──▶ Real Time DB / broker memory
+  (connector_runner)          manifest, batches,          (as every batch)        (ephemeral feeds never reach a DB)
+                              status, its settings
+</code></pre></div>
+<ul>
+<li><strong>Installed</strong> from the app: uploaded, or from "Disponíveis para instalar" (the bundles in <code>ingestion/</code> of the plugins repo,
+  mounted read only in the Core API as <code>PLUGIN_SEED_DIR</code>). The broker builds the image with <code>BASE</code> set to
+  <code>INGESTION_BASE_IMAGE</code> and runs it with <code>CONNECTOR_ID</code>, <code>CONNECTOR_TOKEN</code> (HMAC-SHA256 of <code>PLUGIN_CONNECTOR_TOKEN</code>
+  and the id) and <code>GATEWAY_URL</code>.</li>
+<li><strong>Configured</strong> in Plugins → Configurar. The Core API checks each value against the manifest, keeps keys sealed with
+  AES-256-GCM (<code>app/business/domain/secret_box.py</code>) and never sends them back to the browser (only "set"). The broker
+  keeps the plugin's environment in memory (resent every minute); the runner reads it through the gateway and starts
+  the connector again with it, without restarting the container.</li>
+<li><strong>Switched</strong> on and off like before (<code>/api/ingestion-plugins</code>): the gateway tells the container.</li>
+<li><strong>Removed</strong> from the app: container and image go; the data it stored stays.</li>
+<li><strong>Untrusted.</strong> The gateway checks the manifest, accepts only declared jobs and tables, validates every record again
+  (<code>validation.screen_rows</code>) and writes the status only for the plugin's own sources, with its manifest's attribution.
+  The container runs with a read-only file system, every Linux capability dropped, <code>no-new-privileges</code>, 256 MB of
+  memory, half a CPU and 128 processes (<code>plugin_gateway/app/services/runtime.py</code>). A crash, an out-of-memory or a
+  segfault stops only its container, which Docker restarts up to 3 times.</li>
+</ul>
+<p>The worker can still run connectors in its own process (<code>INGEST_PLUGINS</code>, empty by default) for development and tests
+(<code>mock_connector:MockConnector</code>).</p>
+<h3 id="map-layers-and-tracks">Map layers and tracks</h3>
+<p>The core and the app know no plugin: an ingestion plugin that wants its data on the COP map says so in its manifest,
+and says how each row looks in the row itself.</p>
+<ul>
+<li><strong><code>layers</code></strong>: each one a plugin service's layer (<code>id</code>, <code>name</code>, <code>geometry</code>, <code>icon</code>, <code>legend</code>), plus <code>from</code>, where the
+  core reads its features: <code>{"observations": "&lt;type&gt;", "maxAgeMinutes": n}</code> (the latest stored observation of that
+  type for each <code>ref</code>; add <code>"display": "&lt;name&gt;"</code> to draw the one of that name in the row's <code>displays</code>, when one row
+  feeds several layers, such as one per weather measure) or <code>{"snapshot": "&lt;table&gt;"}</code> (an ephemeral table, from the broker's memory). Optional: <code>focus</code> (what the operator
+  can keep only, such as "Só emergências"), <code>group</code> (false: never group points), <code>heading</code> (arrows), <code>track</code>,
+  <code>palette</code> (<code>severity</code> or <code>risk</code>), <code>startsOn</code> (false by default: off until the operator turns it on) and
+  <code>refreshSeconds</code>. The core lists these plugins with the plugin services (<code>GET /api/plugin-services</code>) and serves each
+  layer at <code>GET /api/plugin-services/&lt;id&gt;/layers/&lt;layer&gt;</code>, so the app draws them like any plugin layer.</li>
+<li><strong><code>views</code></strong> (optional, 2 to 4) in a layer: ways to draw the same layer that the operator picks between (Campo /
+  Estações), each <code>{"id", "name", "geometry", "from"}</code> with optional <code>kind</code>, <code>heading</code> and <code>scale</code>. The app asks for one
+  with <code>?view=&lt;id&gt;</code> (the first when omitted). <code>kind: "field"</code> (points only, with a <code>scale</code>) says the points sample
+  something continuous over the territory: the app draws a smooth surface in the scale's colours with labelled
+  isolines, or flowing particles when the view has a <code>heading</code>. <code>scale</code> is <code>{"unit", "stops": [[value, "#rrggbb"], ...]}</code>
+  (2 to 9 stops, ascending): features are coloured by their <code>value</code> instead of their tone, and the legend shows it.</li>
+<li><strong><code>display</code></strong> in each row to draw (in an observation's <code>content</code>, or as a field of an ephemeral row), made with
+  <code>app/display.py</code>: <code>tone</code>, <code>title</code>, <code>state</code> (its type or why it stands out), <code>label</code>, and optionally <code>ref</code> (the key of
+  its track), <code>heading</code>, <code>focus</code> and <code>value</code> (a number, for layers coloured by a <code>scale</code>). Texts are in Portuguese, like every manifest. Rows without a valid <code>display</code> are
+  not drawn. A row drawn by several layers carries <code>displays</code> instead: <code>{"&lt;name&gt;": display, ...}</code>.</li>
+<li><strong><code>tracks</code></strong>: <code>{"id", "table", "key"}</code>, one of the plugin's own time series and the field that names what moves. A
+  layer with <code>track</code> draws the path of a clicked feature (<code>GET /api/plugins/&lt;id&gt;/tracks/&lt;track&gt;/&lt;ref&gt;?hours=1..24</code>),
+  from what is already stored: drawing a path never asks the source again.</li>
+</ul>
+<h3 id="assignments">Assignments</h3>
+<p>A connector that brings a fleet can also hear where the operators send it. It declares <code>"receives": ["assignments"]</code> in
+both manifests and implements <code>Plugin.assigned(assignments, ctx)</code>:</p>
+<div class="highlight"><pre><span></span><code>assign / release (Core API) ─▶ plugin broker (memory) ─▶ ingest gateway (GET state) ─▶ runner ─▶ Plugin.assigned ─▶ fleet
+</code></pre></div>
+<ul>
+<li><strong>The whole list, every time.</strong> <code>assignments</code> is every active assignment of the assets this plugin brought (never
+  another plugin's), each <code>{id, asset, incident, type, severity, lat, lon, issued_at}</code>, with <code>asset</code> the natural key the
+  plugin gave it. <code>lat</code> and <code>lon</code> are where it has to go: the point the operator chose, or the incident. <code>incident</code>, <code>type</code>
+  and <code>severity</code> are null for an asset only positioned, which waits there and stays available. It is the
+  intended state, not a queue: the plugin compares it with what its fleet was last told and sends only the difference. An asset no longer in the list was released.</li>
+<li><strong>When.</strong> The core sends it on every assignment, release or change of the incident, and again every minute. The runner
+  calls <code>assigned</code> each time it asks for its state (5 s) while the plugin is on, so a call that fails is repeated.</li>
+<li><strong>Unknown is not empty.</strong> Until the core sends a list (a broker that restarted), <code>assigned</code> is not called.</li>
+<li><strong>Base.</strong> <code>AssetRow.base_lat</code> and <code>base_lon</code> say where the asset is kept (the fire station). With them, operators can send
+  it back there: an assignment like any other, with the base as its destination.</li>
+<li><strong>Progress.</strong> Once an operator assigns an asset, a source only changes its status if the row says which assignment it
+  is about (<code>AssetRow.assignment</code>): <code>en_route</code> or <code>on_scene</code> for the active one. After a release, <code>available</code> or
+  <code>unavailable</code> without an assignment. A status an operator set by hand still wins.</li>
+</ul>
+<p><code>ingestion/fiware</code> of the plugins repo is the example.</p>
+<h2 id="data-flow">Data flow</h2>
+<div class="highlight"><pre><span></span><code> plugin container (connector_runner)
+   external API ─▶ Plugin.fetch ─▶ Plugin.normalize ─▶ Host (validate, de-duplicate)
+                                                         │
+                                                     RemoteSink ──HTTP──▶ POST /connectors/&lt;id&gt;/batches
+ ─────────────────────────────────────────────────────── │ ─────────────────────────────────────────────
+ ingestion worker                                        ▼
+                                          gateway (gateway.py): declared job and tables? every record again
+                                                         │
+                                                     GatedSink ──▶ plugin broker: POST /connectors/&lt;id&gt;/batches
+                                                         │          (on? job and source declared? each record checked)
+                                                         │ only the records the broker accepted
+                                                     KafkaSink ──▶ answer to the container ──▶ Plugin.committed
+                                                         ▼
+                                            Kafka topic `ingestion.raw`
+                                                         ▼
+                          consumer (apply_message) ─▶ Real Time DB  (rt_state / rt_series)
+ ─────────────────────────────────────────────────────── │ ─────────────────────────────────────────────
+ core API                                                ▼
+                                         Promoter (every ~2 s)
+                                                         ▼
+                          Global DB ─▶ /api/incidents, /api/assets, /api/observations, SSE events
+</code></pre></div>
+<p>The gateway answers a batch only after Kafka confirmed it, so <code>committed</code> still runs in the container only after the
+data was delivered. Each container reports the status of its sources to the gateway (<code>POST /connectors/&lt;id&gt;/report</code>)
+every 10 s; the gateway adds the manifest's attribution and writes it to <code>rt_source_status</code> (<code>/api/sources</code> reads it).
+A connector run inside the worker (<code>INGEST_PLUGINS</code>) skips the container and the <code>RemoteSink</code>, and goes straight to the
+<code>GatedSink</code>; the worker writes its status itself.</p>
+<h3 id="what-reaches-the-global-db-and-the-api">What reaches the Global DB and the API</h3>
+<table>
+<thead>
+<tr>
+<th>Row table</th>
+<th>Mode</th>
+<th>Real Time DB</th>
+<th>Global DB</th>
+<th>API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>plugin</code>, <code>source</code></td>
+<td>upsert</td>
+<td><code>rt_state</code></td>
+<td><code>plugin</code>, <code>source</code></td>
+<td><code>/api/sources</code> (status from <code>rt_source_status</code>)</td>
+</tr>
+<tr>
+<td><code>incident</code>, <code>incident_source</code></td>
+<td>upsert</td>
+<td><code>rt_state</code></td>
+<td><code>incident</code>, <code>incident_source</code></td>
+<td><code>/api/incidents</code>, SSE <code>incident.created</code> / <code>incident.updated</code></td>
+</tr>
+<tr>
+<td><code>asset</code></td>
+<td>upsert</td>
+<td><code>rt_state</code></td>
+<td><code>asset</code></td>
+<td><code>/api/assets</code>, SSE <code>asset.created</code> / <code>asset.updated</code></td>
+</tr>
+<tr>
+<td><code>observation</code></td>
+<td>upsert or append</td>
+<td><code>rt_state</code> or <code>rt_series</code></td>
+<td><code>observation</code></td>
+<td><code>/api/observations</code></td>
+</tr>
+<tr>
+<td>Any other table</td>
+<td>upsert or append</td>
+<td><code>rt_state</code> or <code>rt_series</code></td>
+<td>not promoted</td>
+<td>Rows with an <code>incident_key</code> are joined to <code>/api/incidents/{id}</code> under <code>extensions</code>; tables named in the manifest's <code>tracks</code> are served as paths (<code>/api/plugins/&lt;id&gt;/tracks/...</code>)</td>
+</tr>
+<tr>
+<td>Any table of an ephemeral feed</td>
+<td>ephemeral</td>
+<td>never</td>
+<td>never</td>
+<td>Only the plugin's map layers, from the broker's memory (see <a href="#ephemeral-feeds">Ephemeral feeds</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>Plugin-owned tables (for example <code>fogos_incident_detail</code>, <code>fogos_burn_area</code>, <code>ipma_*</code>, <code>adsb_track_point</code>) stay in the Real Time DB. This follows the data-model rule: <strong>plugins may reference the core, the core never references a plugin.</strong></p>
+<h2 id="the-contract">The contract</h2>
+<p>A plugin is a subclass of <code>Plugin</code> with a <code>manifest</code> and two methods for each feed:</p>
+<div class="highlight"><pre><span></span><code><span class="n">Plugin</span><span class="o">.</span><span class="n">fetch</span><span class="p">(</span><span class="n">feed</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>      <span class="o">-&gt;</span> <span class="n">RawPayload</span>   <span class="c1"># get data from the external source</span>
+<span class="n">Plugin</span><span class="o">.</span><span class="n">normalize</span><span class="p">(</span><span class="n">feed</span><span class="p">,</span> <span class="n">raw</span><span class="p">)</span>  <span class="o">-&gt;</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Row</span><span class="p">]</span>  <span class="c1"># translate to the common model</span>
+</code></pre></div>
+<p>Optional:</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data_timestamp(feed, raw)</code></td>
+<td>The date the feed says its data has (for example IPMA's <code>dataUpdate</code>). Separates "the request failed" from "the file is old".</td>
+</tr>
+<tr>
+<td><code>committed(feed, raw)</code></td>
+<td>Called by the host after the Sink accepted the rows of <code>normalize(feed, raw)</code>. The only place where a plugin should update state it keeps between runs (see <a href="#state-between-runs">State between runs</a>).</td>
+</tr>
+<tr>
+<td><code>run(task, ctx, params)</code></td>
+<td>Processing over app data (simulations, analysis) instead of fetching. Declared as <code>Task</code>s in the manifest.</td>
+</tr>
+<tr>
+<td><code>assigned(assignments, ctx)</code></td>
+<td>The active assignments of the plugin's own assets, for a plugin that <code>receives</code> them (see <a href="#assignments">Assignments</a>).</td>
+</tr>
+<tr>
+<td><code>close()</code></td>
+<td>Release resources.</td>
+</tr>
+<tr>
+<td><code>disabled_reason()</code></td>
+<td>A reason for the host to register the plugin as <code>disabled</code>, as it does when a required secret is missing: the plugin makes no request and the reason is shown in the source status (<code>disabled_reason</code> in each feed of <code>GET /api/sources</code>). Use it when the plugin's own configuration is missing or invalid, such as an empty or unreadable OpenSky aircraft list. Called once, at registration; if it raises, the plugin is disabled too.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="responsibilities">Responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>Host</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fetch(feed, ctx)</code> returns the raw response</td>
+<td>Schedules each feed, with jitter</td>
+</tr>
+<tr>
+<td><code>normalize(feed, raw)</code> returns typed rows</td>
+<td>Retries with exponential backoff; slows down on HTTP 429</td>
+</tr>
+<tr>
+<td><code>data_timestamp(feed, raw)</code> (optional) returns the date the feed declares</td>
+<td>Computes the source status; a crashing plugin cannot report its own</td>
+</tr>
+<tr>
+<td><code>committed(feed, raw)</code> (optional) advances the plugin's own state</td>
+<td>Validates rows, deduplicates, hands batches to the Sink, then calls <code>committed</code></td>
+</tr>
+<tr>
+<td><code>run(task, ctx, params)</code> processes app data (simulations, analyses)</td>
+<td>Isolates failures per feed and per task</td>
+</tr>
+</tbody>
+</table>
+<p>A plugin never writes to a database. It returns rows and the host delivers them. The contract gives it <code>ctx.reader</code> to read app data, limited to the tables declared in <code>Manifest.reads</code>, but no host has a <code>CoreReader</code> configured yet (a container cannot reach a database at all), so no connector declares <code>reads</code> today and a query raises.</p>
+<h3 id="manifest">Manifest</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code>, <code>name</code>, <code>version</code></td>
+<td>Identity. <code>id</code> is the unique plugin name in the Global DB.</td>
+</tr>
+<tr>
+<td><code>license</code></td>
+<td>Terms of use, attribution (<code>attribution</code> text in Portuguese, <code>attribution_url</code>, <code>attribution_logo</code>), <code>commercial_use</code> and <code>public_display</code> (<code>None</code> = still to confirm). Shown by the COP and the public app. See <a href="../source-attributions/">source attributions</a> and <a href="../../ms3-construction/data-source-licenses/">data source licenses</a>.</td>
+</tr>
+<tr>
+<td><code>sources</code></td>
+<td><code>SourceRow</code>s: name, type, <code>trust_level</code>, <code>staleness_threshold_s</code>. One per origin of data.</td>
+</tr>
+<tr>
+<td><code>feeds</code></td>
+<td>One <code>Feed</code> per periodic request.</td>
+</tr>
+<tr>
+<td><code>tasks</code></td>
+<td><code>Task</code>s for on-demand or scheduled processing.</td>
+</tr>
+<tr>
+<td><code>reads</code></td>
+<td>Core tables the plugin may read through <code>ctx.reader</code>.</td>
+</tr>
+<tr>
+<td><code>secrets_required</code></td>
+<td>Environment variables. Without them the plugin is registered but <code>disabled</code> and makes no request.</td>
+</tr>
+<tr>
+<td><code>secrets_optional</code></td>
+<td>Environment variables the plugin can use if present.</td>
+</tr>
+<tr>
+<td><code>receives</code></td>
+<td>What the core sends to the plugin: <code>assignments</code> (see <a href="#assignments">Assignments</a>).</td>
+</tr>
+</tbody>
+</table>
+<p>This is the Python <code>Manifest</code> of the connector. The bundle's <code>manifest.json</code> declares the same plugin to the app and the
+broker, and adds what only they use: <code>contributes</code>, <code>provides</code>, <code>settings</code>, <code>layers</code> and <code>tracks</code> (see
+<a href="#connectors-are-ingestion-plugins">Connectors are ingestion plugins</a>). <code>tests/test_bundles.py</code> of the ingestion plugins
+checks that both agree.</p>
+<p>The host checks the manifest when the plugin is registered and refuses it if a source name is repeated, a feed points to an undeclared source, <code>interval_s &lt;= 0</code>, a feed has no <code>emits</code>, or a synthetic task writes to a live table.</p>
+<h3 id="feed">Feed</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>key</code></td>
+<td>Unique inside the plugin.</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>Name of one of the manifest's sources.</td>
+</tr>
+<tr>
+<td><code>interval_s</code></td>
+<td>Seconds between runs.</td>
+</tr>
+<tr>
+<td><code>emits</code></td>
+<td>Tables the feed may write, each with a mode (below).</td>
+</tr>
+<tr>
+<td><code>staleness_s</code></td>
+<td>No success for longer than this means <code>outdated</code>. Default: the source's threshold, else 3 × <code>interval_s</code>. Connectors should set it with <code>fresh_after(interval_s)</code> (see <a href="#source-status">Source status</a>).</td>
+</tr>
+<tr>
+<td><code>max_data_age_s</code></td>
+<td>If the feed declares its own date and it is older than this, <code>outdated</code>.</td>
+</tr>
+<tr>
+<td><code>params</code></td>
+<td>Anything the connector needs (path, region, kind).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="emit-modes">Emit modes</h3>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Behaviour</th>
+<th>Lands in</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>upsert</code></td>
+<td>Insert or update by natural key (<code>Row.key()</code>)</td>
+<td><code>rt_state</code></td>
+<td>Current state: incidents, assets, warnings, readings the source may revise</td>
+</tr>
+<tr>
+<td><code>append</code></td>
+<td>Insert only if the key (and time) is new</td>
+<td><code>rt_series</code></td>
+<td>Time series: track points, station readings</td>
+</tr>
+<tr>
+<td><code>ephemeral</code></td>
+<td>The whole run is one snapshot that replaces the previous one; <strong>never stored</strong></td>
+<td>Plugin broker memory only</td>
+<td>Data whose source forbids storing it (TomTom traffic), or a snapshot only the map needs (IPMA's interpolated weather field, <code>ipma_field_point</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>A table has one mode per feed. The same core table can be fed in different modes by different feeds (IPMA writes seismic events as <code>upsert</code> and station readings as <code>append</code>, both as <code>observation</code>).</p>
+<h3 id="ephemeral-feeds">Ephemeral feeds</h3>
+<p>Some sources forbid storing their data (TomTom's terms limit caching and forbid building a database from it). Their
+feeds declare every table as <code>Mode.EPHEMERAL</code>, and then:</p>
+<div class="highlight"><pre><span></span><code>Plugin.fetch -&gt; Host (in the plugin's container) -&gt; RemoteSink -&gt; worker gateway (checked again)
+   -&gt; GatedSink (broker checks the batch) -&gt; KafkaSink -&gt; topic `ingestion.ephemeral`
+   -&gt; worker relay (kafka_io.relay_forever) -&gt; plugin broker POST /connectors/&lt;id&gt;/snapshots (checked again, memory)
+   -&gt; Core API GET /connectors/snapshots/&lt;table&gt; -&gt; the plugin's map layer (GET /api/plugin-services/&lt;id&gt;/layers/&lt;layer&gt;)
+</code></pre></div>
+<p><strong>Hard rules (do not relax without reading the source's terms again):</strong></p>
+<ul>
+<li>Ephemeral rows are never written to the Real Time DB, the Global DB, a file or a log line. <code>realtime_db.apply_message</code>
+  refuses an ephemeral message even if one reaches <code>ingestion.raw</code>.</li>
+<li>The raw payload is never sent (<code>Batch.raw_payload</code> is <code>None</code>), so <code>rt_raw_payload</code> never holds it either.</li>
+<li><code>ingestion.ephemeral</code> keeps messages 15 minutes (<code>retention.ms</code>), segments roll every 5 (<code>EPHEMERAL_TOPIC_CONFIG</code>).</li>
+<li>The broker keeps only the latest complete snapshot of each job, drops it when it expires (<code>staleness_s</code>, or three
+  intervals) and hides it at once when an operator switches the connector off. A restart of the broker forgets it.</li>
+<li>The Core API reads it on each request and answers with <code>Cache-Control: no-store</code>.</li>
+<li>A feed cannot mix ephemeral and stored tables, and a task cannot be ephemeral (<code>check_manifest</code>).</li>
+<li>Every run is delivered even when the payload is unchanged or empty, so the snapshot never expires while the
+  source works and an empty answer clears the old one.</li>
+<li>A secret passed in the query string (TomTom's <code>key</code>) must never reach an error message: errors become the source
+  status shown in the COP. <code>tomtom_plugin.TomTomError</code> describes failures without the URL.</li>
+</ul>
+<h3 id="rows">Rows</h3>
+<p>Rows are immutable dataclasses in <code>models.py</code>. Each has a <code>table</code> and a <code>key()</code> (the natural key). Core rows (<code>IncidentRow</code>, <code>IncidentSourceRow</code>, <code>AssetRow</code>, <code>ObservationRow</code>, <code>SourceRow</code>, <code>PluginRow</code>) map to core entities. A connector with its own structure defines its own <code>Row</code> subclass, referencing the core by natural key.</p>
+<h3 id="conventions-for-the-core-rows">Conventions for the core rows</h3>
+<p>The Promoter relies on these rules. They are what lets a new connector reach the API without changing the core.</p>
+<p><strong>Natural keys are shared between connectors.</strong> The Real Time DB keys a row by its table and natural key, not by the plugin that wrote it. Two connectors that can report the same real-world thing with the same id overwrite each other's row on every run. Prefix the key with the connector when another connector may use the same id (the Fogos.pt aircraft are <code>fogos:4ca123</code>, while OpenSky uses the bare <code>4ca123</code>). In <code>append</code> tables the key also includes the time, so a point repeated by two connectors at the same instant is stored once.</p>
+<p><strong>Incident.</strong> <code>natural_key</code> is the id in the source prefixed with the source (<code>fogos:2026012345</code>). <code>lat</code> and <code>lon</code> are required to be promoted (a row without them is skipped and counted). The operator owns <code>severity</code>: a source that does not send one never overwrites the operator's.</p>
+<p><strong>Asset.</strong> <code>natural_key</code> is the id in the source (the <code>icao24</code> of an aircraft). <code>lat</code> and <code>lon</code> are required.</p>
+<ul>
+<li>With an <code>agency_ref</code>, the asset belongs to that agency and keeps the source's <code>callsign</code> (the Fogos.pt aircraft carry their operator, for example <code>HELIBRAVO</code>, and their call sign, for example <code>HOTEL01</code>).</li>
+<li>Without it (OpenSky), the asset belongs to the agency <em>ADS-B (sem agência atribuída)</em> and its <code>callsign</code> in the core is the <code>natural_key</code> in upper case. The flight callsign is kept in <code>source_specific_attributes</code>, because it repeats between aircraft and would break <code>UNIQUE (owned_by, callsign)</code>.</li>
+<li>The operator owns <code>status</code> and, for assets without <code>agency_ref</code>, the owning agency. A source that does not send them never overwrites them.</li>
+<li><code>position_of</code> set to another source's asset key (<code>fogos:&lt;icao24&gt;</code>) makes the row only a position for that asset: the Promoter moves it when the position is newer and passes the quality checks, and never creates an asset from such a row nor changes its callsign, type, agency or status. OpenSky uses it for the Fogos.pt fleet, which flies with a transponder but whose Asset comes from Fogos.pt.</li>
+<li><code>/api/assets</code> returns only assets seen in the last 15 minutes by default (<code>max_age_s=0</code> returns all), so aircraft that stopped transmitting, or commercial traffic, do not fill the map.</li>
+</ul>
+<p><strong>Observation.</strong> <code>natural_key</code> is unique per reading (include the station and the time). <code>observed_time</code> and <code>content</code> (JSON) carry the data; <code>lat</code> and <code>lon</code> may be <code>None</code>. A repeated reading does not duplicate. A revised one (a corrected earthquake) updates the content. For the latest state of something that moves (<code>aircraft_position</code>, <code>vessel_position</code>), use one key per thing (the ICAO24, the MMSI) in an <code>upsert</code> feed: a newer reading moves the observation's <code>observed_time</code> too, and an older one never undoes it.</p>
+<p><strong>Extension of an incident.</strong> A plugin row with an <code>incident_key</code> equal to the <code>natural_key</code> of an incident is shown in <code>GET /api/incidents/{id}</code> under <code>extensions[&lt;table&gt;]</code>, without a list in the core. It is a one-to-one specialisation (data-model: <em>Fogos.pt Incident Detail</em>). Do not reuse the name of a core table.</p>
+<ul>
+<li>One incident can have several extensions, one per table (the Fogos.pt plugin writes four). Each table holds one row per incident: a second row with the same <code>incident_key</code> replaces the first, so history goes to <code>observation</code> or to an <code>append</code> table instead.</li>
+<li>A row must fit the validator limits (2 000 values and 64 KB, see <code>validation.py</code>). Geometries are therefore simplified before they are emitted, and the row says so (<code>vertices_original</code>, <code>simplified</code>).</li>
+<li>Extensions are part of the private API only. Fields that may hold personal details (street addresses, names) must not be copied to the public payload.</li>
+</ul>
+<p><strong>Catalogs.</strong> Types, statuses and severities are created in the Global DB the first time a connector sends a new value (logged at INFO). They are not defined by the team yet, so mark every assumption in the module docstring (<code>ASSUNÇÃO</code>).</p>
+<h2 id="what-the-host-guarantees">What the host guarantees</h2>
+<table>
+<thead>
+<tr>
+<th>Guarantee</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rows are valid</td>
+<td>A row with bad <strong>data</strong> is rejected alone, counted and logged; the other rows are delivered (see <a href="#rejected-records">Rejected records</a>). A <strong>plugin bug</strong> (a value that is not a <code>Row</code>, a table not in <code>emits</code>) fails the whole run and nothing is delivered.</td>
+</tr>
+<tr>
+<td>No duplicates in a batch</td>
+<td>Same table and key: the last one wins. Rows with an empty key are never merged.</td>
+</tr>
+<tr>
+<td>Unchanged data is skipped</td>
+<td>If the payload's SHA-256 equals the last successful one, <code>normalize</code> is not run and nothing is sent.</td>
+</tr>
+<tr>
+<td>Synthetic data never reaches live tables</td>
+<td>A <code>Task</code> marked <code>synthetic=True</code> cannot emit <code>incident</code>, <code>asset</code>, <code>observation</code>, <code>assignment</code>, <code>order</code>, <code>alert</code>, <code>recommendation</code>, <code>prediction</code> and the other live tables (FR-PRD-2).</td>
+</tr>
+<tr>
+<td>Sources are known before data</td>
+<td>At registration the host publishes the <code>Plugin</code> and <code>Source</code> rows.</td>
+</tr>
+<tr>
+<td>Delivery is acknowledged</td>
+<td><code>KafkaSink.write</code> returns only after the broker confirms; if it fails, the feed counts a failure and runs again later.</td>
+</tr>
+<tr>
+<td>Plugin state follows delivery</td>
+<td><code>committed</code> runs only after the Sink accepted the batch. A failed delivery leaves the plugin state as it was, so the retry sees the same situation.</td>
+</tr>
+<tr>
+<td>Writes are idempotent</td>
+<td>The consumer commits the Kafka offset after the database transaction, so a message may arrive twice and changes nothing the second time. The Promoter only writes and emits an event when something changed.</td>
+</tr>
+<tr>
+<td>The worker can only insert</td>
+<td>The worker connects to the Real Time DB as <code>ingest_writer</code>, which has <code>INSERT</code> on the input tables (<code>rt_state_log</code>, <code>rt_source_status_log</code>, <code>rt_series</code>, <code>rt_raw_payload</code>) and nothing else: no <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code> or DDL. The current state (<code>rt_state</code>, <code>rt_source_status</code>) is kept by <code>SECURITY DEFINER</code> triggers owned by the database owner, and the schema is applied by the <code>realtime_migrate</code> step, never by the worker. The CoreAPI reads as <code>core_reader</code>, which only has <code>SELECT</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="rejected-records">Rejected records</h3>
+<p>The host separates bad data from plugin bugs. Bad data is never allowed to stop the good records of the same feed.</p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Example</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plugin bug</td>
+<td>A row for a table not in <code>emits</code>; something that is not a <code>Row</code></td>
+<td>The run fails (<code>ContractViolation</code>), nothing is delivered</td>
+</tr>
+<tr>
+<td>Bad data</td>
+<td>Missing field, bad format, NUL, NaN, text too long, naive datetime, latitude 95</td>
+<td>That record is rejected; the rest is delivered; the run is <code>ok</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two places reject records, and a plugin author uses the first:</p>
+<ol>
+<li><strong>In <code>normalize</code>, one <code>try/except</code> per source record.</strong> <code>validation.collect(records, build, table=..., rejected=...)</code> calls <code>build</code> for each record. A data error (<code>KeyError</code>, <code>TypeError</code>, <code>ValueError</code>, ...) rejects that whole record, however many rows it would have produced. Anything else (a bug) is not swallowed. Return the <code>Rejected</code> markers together with the rows: <code>return [*rows, *rejected]</code>. Failures of the <strong>structure</strong> of the payload (a missing <code>data</code> key) should still raise: the whole feed is bad, not a record.</li>
+<li><strong>In the host, on every row</strong> (<code>validation.validate_record</code>):</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Applies to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No NUL character (Postgres refuses it in JSONB), text encodable as UTF-8, text up to 8192 characters</td>
+<td>Every string of every table, also inside nested values and dictionary keys</td>
+</tr>
+<tr>
+<td>Numbers finite (no <code>NaN</code>/<code>Infinity</code>), integers fit a BIGINT, only plain types (no <code>bytes</code>, no objects)</td>
+<td>Every field</td>
+</tr>
+<tr>
+<td>Datetimes with time zone; <code>lat</code> in [-90, 90], <code>lon</code> in [-180, 180]</td>
+<td>Every field of that name</td>
+</tr>
+<tr>
+<td>At most 8 levels of nesting, 2000 values and 64 KiB per row</td>
+<td>Every row</td>
+</tr>
+<tr>
+<td><code>natural_key</code> / <code>incident_key</code>: letters, digits and <code>: _ . -</code>, up to 128 characters</td>
+<td>Every table that has them</td>
+</tr>
+<tr>
+<td><code>type</code>, <code>status</code>, <code>severity</code>: lower case, digits and <code>_</code>, up to 64 characters</td>
+<td>Core tables only (<code>incident</code>, <code>asset</code>, <code>observation</code>, <code>source</code>)</td>
+</tr>
+<tr>
+<td><code>description</code> up to 2000 characters; <code>content</code> / <code>extra</code> up to 4 levels and 16 KiB</td>
+<td><code>incident</code>, <code>observation</code></td>
+</tr>
+<tr>
+<td><code>lat</code> and <code>lon</code> required</td>
+<td><code>asset</code></td>
+</tr>
+</tbody>
+</table>
+<p>If an <code>incident</code> row is rejected, every row of the same run whose <code>incident_key</code> equals its <code>natural_key</code> (<code>incident_source</code>, <code>fogos_incident_detail</code>, ...) is rejected with it, so nothing is left orphaned.</p>
+<p>Rejections are visible in three places: <code>Outcome.rejected</code>; the log (one summary line plus at most 5 detailed lines per run, with control characters removed so a record cannot forge log lines); and <code>last_rejected</code> / <code>rejected_total</code> in each feed of the source status (<code>GET /api/sources</code>). Rejections are counted per output row, so one unreadable station reading counts twice when it should have produced a <code>ipma_station_reading</code> and an <code>observation</code>.</p>
+<h3 id="state-between-runs">State between runs</h3>
+<p>Some plugins need to remember something between runs. The Fogos.pt plugin remembers which incidents were open, to close the ones that disappear from the list. Such state must not change in <code>normalize</code>: if the delivery then fails, the retry would not see what the first run saw, and the information (here, a closure) would be lost. The pattern is to compute the new state in <code>normalize</code>, keep it as pending, and apply it in <code>committed</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">normalize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">feed</span><span class="p">,</span> <span class="n">raw</span><span class="p">):</span>
+    <span class="o">...</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="o">=</span> <span class="n">new_state</span>  <span class="c1"># not applied yet</span>
+    <span class="k">return</span> <span class="n">rows</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">committed</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">feed</span><span class="p">,</span> <span class="n">raw</span><span class="p">):</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">_open</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_pending</span><span class="p">,</span> <span class="kc">None</span>
+</code></pre></div>
+<p>If <code>committed</code> raises, the host logs it and carries on (the delivery already happened).</p>
+<h3 id="source-status">Source status</h3>
+<p>The host computes the status of each feed; a connector cannot report its own. A source shows the worst status of its feeds.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pending</code></td>
+<td>Never ran.</td>
+</tr>
+<tr>
+<td><code>ok</code></td>
+<td>Last run succeeded and the data is fresh.</td>
+</tr>
+<tr>
+<td><code>degraded</code></td>
+<td>Last run failed, but still inside the staleness limit.</td>
+</tr>
+<tr>
+<td><code>outdated</code></td>
+<td>No success for longer than the limit, or the feed's own date is too old.</td>
+</tr>
+<tr>
+<td><code>unavailable</code></td>
+<td>5 failures in a row (<code>failure_limit</code>).</td>
+</tr>
+<tr>
+<td><code>disabled</code></td>
+<td>Switched off by an operator (<code>desligado por um operador</code>), or required secrets are missing.</td>
+</tr>
+</tbody>
+</table>
+<p><code>last_success_at</code> (last time we got data) and <code>data_updated_at</code> (the date the feed declares) are kept apart. The status is in <code>rt_source_status</code> and in <code>GET /api/sources</code>; if a source's reports stop for 60 s (its container, or the worker, is down), the API shows it <code>outdated</code>.</p>
+<p><strong>Timing (NFR-AVL-1).</strong> A source that stops responding must be flagged within 30 s. With polling, detection cannot be faster than "the reading that was due did not arrive", so the 30 s are counted from that moment:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Margin for a late reading (<code>FRESHNESS_MARGIN_S</code>)</td>
+<td>15 s</td>
+</tr>
+<tr>
+<td>Status report (the container's runner, or the worker's loop for in-process connectors, <code>STATUS_INTERVAL_SECONDS</code>)</td>
+<td>up to 10 s</td>
+</tr>
+<tr>
+<td>Promoter (Global DB status and SSE event)</td>
+<td>up to 2 s</td>
+</tr>
+</tbody>
+</table>
+<p>A connector gets this by setting <code>staleness_s</code> (or the source's <code>staleness_threshold_s</code>) to <code>fresh_after(interval_s)</code>, which is the interval plus the margin. <code>outdated</code> is therefore reached <code>interval + 15 s</code> after the last success; <code>unavailable</code> needs 5 failed attempts, which with the back-off is about 29 minutes for a feed that runs every 120 s.</p>
+<h3 id="behind-the-plugin-broker">Behind the plugin broker</h3>
+<p>Connectors are held to their manifest by the plugin broker, like uploaded plugins. Only the worker talks to it, with its
+own token (<code>CONNECTOR_BROKER_URL</code>, <code>PLUGIN_CONNECTOR_TOKEN</code>); it never sees the Core API's <code>PLUGIN_BROKER_TOKEN</code>. A
+connector container never reaches the broker: it reaches the worker's gateway, which does it on its behalf.</p>
+<ul>
+<li><strong>Registered.</strong> <code>PUT /connectors/&lt;id&gt;</code>: the version, the sources, each feed and task with its source and the
+  tables it writes (<code>emits</code>), and <code>reads</code>. A container's connector is registered when its runner sends its manifest to
+  the gateway (<code>PUT /connectors/&lt;id&gt;/manifest</code>): the gateway checks it (<code>check_manifest</code>, and that the id is the one of
+  its token), registers it with the broker and publishes its plugin and sources. The runner retries every 5 s until
+  that succeeds. A connector run inside the worker is registered at start, retried every 5 s until the broker answers.
+  Until then nothing of it goes to Kafka.</li>
+<li><strong>Every batch checked before Kafka.</strong> <code>POST /connectors/&lt;id&gt;/batches</code> with the rows of one run. The broker refuses the
+  batch (<code>403</code>) when the job or its source is not declared, and checks each record on its own (a declared table, a
+  key of up to 10 strings or integers, data of at most 64 KiB, finite numbers): it answers which ones may go on and why
+  the others may not, logged on both sides. Only the accepted rows reach Kafka. A broker that does not answer stops the
+  batch, which counts as a failure of the feed and runs again later: data is never published unchecked.</li>
+<li><strong>Who produced each record.</strong> The broker answers the connector and its registered version with every batch; in the
+  Real Time DB each row keeps <code>plugin_id</code>, <code>fetched_at</code> and <code>payload_sha256</code>, whose raw payload holds the version.</li>
+</ul>
+<h3 id="switched-off-by-an-operator">Switched off by an operator</h3>
+<p>Plugins in the app lists every connector (<code>GET /api/ingestion-plugins</code>). Switching one off or on (<code>PATCH /api/ingestion-plugins/&lt;id&gt;</code>, for every station, without a restart) goes:</p>
+<div class="highlight"><pre><span></span><code>Core API ──PUT /connectors/&lt;id&gt;/state──▶ plugin broker ◀──GET state (every 5 s)── worker gateway ◀── container runner: Host.switch
+                                                       ◀──GET /connectors/states (every 5 s)── worker: Host.switch (in-process connectors)
+</code></pre></div>
+<p>The same answer carries the plugin's configuration: when it changes, the runner rebuilds the connector with it, without
+restarting the container.</p>
+<ul>
+<li>The Core API tells the broker first and records the switch (<code>plugin.enabled</code>, <code>toggled_by</code>, <code>toggled_at</code> in the Global DB) after; if either fails, the broker is told the previous state again (<code>503</code> to the operator).</li>
+<li>The broker keeps nothing: the Core API sends it every connector's state every minute, so after a broker restart it knows them again within a minute (until then, connectors run).</li>
+<li>The broker also refuses (<code>409</code>) a batch of a connector switched off, so nothing of it reaches Kafka even before the worker hears it.</li>
+<li>A plugin switched off makes no request, and the consumer drops its batches still queued in <code>ingestion.raw</code>. Its sources show <code>disabled</code>.</li>
+<li>Switching one back on never lifts another reason it is disabled (missing secrets, <code>disabled_reason()</code>).</li>
+<li><code>plugin.enabled</code> belongs to the operator: the Promoter updates a plugin's version and name when the plugin reports them again, never <code>enabled</code>.</li>
+</ul>
+<h3 id="failure-isolation">Failure isolation</h3>
+<ul>
+<li>Every feed runs in its own thread, so a slow or failing feed does not delay the others.</li>
+<li>Exceptions, including <code>SystemExit</code>, are caught per run and counted as a failure of that feed only.</li>
+<li>After a failure the next run waits <code>interval × 2^(failures − 1)</code>, capped at 900 s. On HTTP 429 the host waits what the source asks for (up to 6 h).</li>
+<li>The last known data stays in the databases. A failing source is flagged, never erased.</li>
+<li>Every installed connector runs in its own container (see <a href="#connectors-are-ingestion-plugins">Connectors are ingestion plugins</a>),
+  so a segfault, an out-of-memory or a hung process stops only that plugin. Its sources go <code>outdated</code> when their
+  reports stop (see <em>Source status</em>), and the others keep running.</li>
+</ul>
+<p>Inside one container the isolation is per thread: one feed that exhausts the container's memory stops the other feeds
+of the same plugin. Connectors run inside the worker (<code>INGEST_PLUGINS</code>, development and tests) share the worker's
+process, as before.</p>
+<h2 id="writing-a-new-connector">Writing a new connector</h2>
+<ol>
+<li><strong>Check the terms of use</strong> of the source and add it to <a href="../../ms3-construction/data-source-licenses/">data source licenses</a>, including the attribution text, then declare it as described in <a href="../source-attributions/">source attributions</a>.</li>
+<li><strong>Write the plugin</strong> in <code>ingestion/&lt;name&gt;/service/&lt;name&gt;_plugin.py</code> of the plugins repo (the bundle folder):</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">common</span><span class="w"> </span><span class="kn">import</span> <span class="n">RawPayload</span><span class="p">,</span> <span class="n">http_get</span><span class="p">,</span> <span class="n">utc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">connector</span><span class="w"> </span><span class="kn">import</span> <span class="n">Context</span><span class="p">,</span> <span class="n">Emit</span><span class="p">,</span> <span class="n">Feed</span><span class="p">,</span> <span class="n">License</span><span class="p">,</span> <span class="n">Manifest</span><span class="p">,</span> <span class="n">Plugin</span><span class="p">,</span> <span class="n">fresh_after</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">IncidentRow</span><span class="p">,</span> <span class="n">IncidentSourceRow</span><span class="p">,</span> <span class="n">SourceRow</span>
+
+<span class="n">SOURCE</span> <span class="o">=</span> <span class="s2">"Example feed"</span>
+<span class="n">INTERVAL_S</span> <span class="o">=</span> <span class="mi">120</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ExamplePlugin</span><span class="p">(</span><span class="n">Plugin</span><span class="p">):</span>
+    <span class="n">manifest</span> <span class="o">=</span> <span class="n">Manifest</span><span class="p">(</span>
+        <span class="nb">id</span><span class="o">=</span><span class="s2">"example"</span><span class="p">,</span>
+        <span class="n">name</span><span class="o">=</span><span class="s2">"Example"</span><span class="p">,</span>
+        <span class="n">version</span><span class="o">=</span><span class="s2">"0.1.0"</span><span class="p">,</span>
+        <span class="n">license</span><span class="o">=</span><span class="n">License</span><span class="p">(</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">"Example terms"</span><span class="p">,</span>
+            <span class="n">url</span><span class="o">=</span><span class="s2">"https://example.org/terms"</span><span class="p">,</span>
+            <span class="n">attribution</span><span class="o">=</span><span class="s2">"Fonte: Example"</span><span class="p">,</span>
+            <span class="n">attribution_url</span><span class="o">=</span><span class="s2">"https://example.org"</span><span class="p">,</span>
+            <span class="n">commercial_use</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+            <span class="n">public_display</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">sources</span><span class="o">=</span><span class="p">(</span><span class="n">SourceRow</span><span class="p">(</span><span class="n">SOURCE</span><span class="p">,</span> <span class="s2">"api"</span><span class="p">,</span> <span class="n">staleness_threshold_s</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">fresh_after</span><span class="p">(</span><span class="n">INTERVAL_S</span><span class="p">))),),</span>
+        <span class="n">feeds</span><span class="o">=</span><span class="p">(</span><span class="n">Feed</span><span class="p">(</span><span class="s2">"incidents"</span><span class="p">,</span> <span class="n">SOURCE</span><span class="p">,</span> <span class="n">INTERVAL_S</span><span class="p">,</span> <span class="p">(</span><span class="n">Emit</span><span class="p">(</span><span class="s2">"incident"</span><span class="p">),</span> <span class="n">Emit</span><span class="p">(</span><span class="s2">"incident_source"</span><span class="p">))),),</span>
+        <span class="n">secrets_optional</span><span class="o">=</span><span class="p">(</span><span class="s2">"EXAMPLE_API_KEY"</span><span class="p">,),</span>
+    <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">fetch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">feed</span><span class="p">:</span> <span class="n">Feed</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">Context</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RawPayload</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">http_get</span><span class="p">(</span><span class="n">ctx</span><span class="o">.</span><span class="n">client</span><span class="p">,</span> <span class="s2">"https://example.org/api/incidents"</span><span class="p">,</span> <span class="n">feed_key</span><span class="o">=</span><span class="n">feed</span><span class="o">.</span><span class="n">key</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">normalize</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">feed</span><span class="p">,</span> <span class="n">raw</span><span class="p">):</span>
+        <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+        <span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">content</span><span class="p">)[</span><span class="s2">"data"</span><span class="p">]:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"example:</span><span class="si">{</span><span class="n">rec</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">yield</span> <span class="n">IncidentRow</span><span class="p">(</span>
+                <span class="n">natural_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span>
+                <span class="n">source</span><span class="o">=</span><span class="n">SOURCE</span><span class="p">,</span>
+                <span class="nb">type</span><span class="o">=</span><span class="s2">"other"</span><span class="p">,</span>
+                <span class="n">status</span><span class="o">=</span><span class="s2">"active"</span><span class="p">,</span>
+                <span class="n">description</span><span class="o">=</span><span class="n">rec</span><span class="p">[</span><span class="s2">"title"</span><span class="p">],</span>
+                <span class="n">lat</span><span class="o">=</span><span class="n">rec</span><span class="p">[</span><span class="s2">"lat"</span><span class="p">],</span>
+                <span class="n">lon</span><span class="o">=</span><span class="n">rec</span><span class="p">[</span><span class="s2">"lon"</span><span class="p">],</span>
+                <span class="n">started_at</span><span class="o">=</span><span class="n">utc</span><span class="p">(</span><span class="n">rec</span><span class="p">[</span><span class="s2">"start"</span><span class="p">]),</span>
+                <span class="n">last_update</span><span class="o">=</span><span class="n">utc</span><span class="p">(</span><span class="n">rec</span><span class="p">[</span><span class="s2">"updated"</span><span class="p">]),</span>
+            <span class="p">)</span>
+            <span class="k">yield</span> <span class="n">IncidentSourceRow</span><span class="p">(</span>
+                <span class="n">incident_key</span><span class="o">=</span><span class="n">key</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="n">SOURCE</span><span class="p">,</span> <span class="n">first_seen</span><span class="o">=</span><span class="n">utc</span><span class="p">(</span><span class="n">rec</span><span class="p">[</span><span class="s2">"start"</span><span class="p">]),</span> <span class="n">last_seen</span><span class="o">=</span><span class="n">utc</span><span class="p">(</span><span class="n">rec</span><span class="p">[</span><span class="s2">"updated"</span><span class="p">])</span>
+            <span class="p">)</span>
+</code></pre></div>
+<ol>
+<li><strong>Make it a bundle</strong>: <code>ingestion/&lt;name&gt;/manifest.json</code> (copy one: <code>"contributes": ["ingestion", "service"]</code>,
+   <code>provides</code>, and one entry in <code>settings</code> per environment variable it reads, keys as <code>"type": "secret"</code>) and
+   <code>ingestion/&lt;name&gt;/service/Dockerfile</code> (<code>FROM ${BASE}</code>, <code>COPY</code> its modules to <code>/srv/connector/</code>, <code>CONNECTOR_SPEC</code>,
+   <code>CMD ["python", "-m", "app.connector_runner"]</code>). Add <code>&lt;name&gt;/service</code> to <code>pythonpath</code> in <code>ingestion/pytest.ini</code>.
+   <code>ingestion/tests/test_bundles.py</code> checks that manifest, image and code agree, and its attribution.
+   If its data goes on the map, declare <code>layers</code> (and <code>tracks</code>) in <code>manifest.json</code> and add a <code>display</code> to each row
+   (see <a href="#map-layers-and-tracks">Map layers and tracks</a>).</li>
+<li><strong>Install it</strong> in the app (Plugins → Disponíveis para instalar) and set its keys in Configurar. Nothing in the core
+   or the worker changes.</li>
+<li><strong>Test it</strong> in <code>ingestion/&lt;name&gt;/tests/</code> of the plugins repo, next to its code, without network, with
+   <code>httpx.MockTransport</code> and <code>Host</code> (see <code>ingestion/testing.py</code> and <code>ingestion/fogos/tests/test_fogos.py</code>). The tests
+   import the contract from the <code>backend-private</code> checkout next to the plugins repo. Cover at least: the mapping of one record, a failing source, an unchanged payload and a record the contract must reject.</li>
+<li><strong>Prove it reaches the API</strong> if it adds a table or a kind of data, with a test like <code>test_new_connector_shows_up_in_the_api_without_touching_the_core</code> in <code>core_api/tests/test_pipeline_end_to_end.py</code>.</li>
+<li><strong>Add a probe</strong> (<code>&lt;name&gt;_probe.py</code>) if the API is new to the team. It stores samples in <code>./samples/&lt;name&gt;</code> so you do not hit the API on every iteration.</li>
+</ol>
+<h3 id="rules-of-thumb">Rules of thumb</h3>
+<ul>
+<li>Keep <code>normalize</code> a pure function of the payload. Anything that needs the network belongs in <code>fetch</code>. State that must survive between runs is applied in <code>committed</code>.</li>
+<li>Respect the source's rate limits: choose <code>interval_s</code> from them and let <code>http_get</code> handle 429 and 5xx.</li>
+<li>Set the staleness threshold with <code>fresh_after(interval_s)</code>, unless the source is slower than its interval on purpose.</li>
+<li>Map to structured, non-identifying fields. Drop names, phone numbers and free text with personal details at this point (<a href="../../ms3-construction/gdpr-compliance/">GDPR analysis</a>).</li>
+<li>Do not trust the source's coordinates blindly. If it flags them as unreliable, send <code>lat</code>/<code>lon</code> as <code>None</code>.</li>
+<li>Warn on schema drift (see <code>common.drift</code>) instead of failing.</li>
+<li>Note every assumption in the module docstring (<code>ASSUNÇÃO</code>), such as a type or status mapping the team has not defined yet.</li>
+</ul>
+<h2 id="testing-a-connector-with-the-mock">Testing a connector with the mock</h2>
+<p><code>MockConnector</code> is deterministic and can simulate each failure the host has to survive:</p>
+<div class="highlight"><pre><span></span><code><span class="n">plugin</span> <span class="o">=</span> <span class="n">MockConnector</span><span class="p">(</span><span class="n">flags</span><span class="o">=</span><span class="n">MockFlags</span><span class="p">(</span><span class="n">fail</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>  <span class="c1"># the source goes down</span>
+<span class="n">plugin</span><span class="o">.</span><span class="n">flags</span><span class="o">.</span><span class="n">fail</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># and recovers</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Simulates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fail</code></td>
+<td>Network error in <code>fetch</code></td>
+</tr>
+<tr>
+<td><code>crash</code></td>
+<td><code>SystemExit</code> in <code>normalize</code></td>
+</tr>
+<tr>
+<td><code>slow_s</code></td>
+<td>A slow source (must not delay the others)</td>
+</tr>
+<tr>
+<td><code>stale</code></td>
+<td>A connection that works but a feed file that is days old</td>
+</tr>
+<tr>
+<td><code>invalid</code></td>
+<td>A row that violates the contract (datetime without time zone)</td>
+</tr>
+<tr>
+<td><code>undeclared</code></td>
+<td>A row for a table not in <code>emits</code></td>
+</tr>
+<tr>
+<td><code>rate_limited_s</code></td>
+<td>HTTP 429 with a long wait</td>
+</tr>
+<tr>
+<td><code>static</code></td>
+<td>The same payload on every call (tests de-duplication)</td>
+</tr>
+</tbody>
+</table>
+<p>Load it by name, the same way the worker does: <code>INGEST_PLUGINS=mock_connector:MockConnector</code>.</p>
+<p>Test layers:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>File</th>
+<th>What it proves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Contract and host</td>
+<td><code>ingestion_worker/tests/test_connector.py</code>, <code>test_validation.py</code>, <code>test_rejections.py</code></td>
+<td>Isolation, status, validation, back-off, the <code>committed</code> hook</td>
+</tr>
+<tr>
+<td>Container, gateway and broker</td>
+<td><code>ingestion_worker/tests/test_connector_runner.py</code>, <code>test_gateway.py</code>, <code>test_broker_gate.py</code>, <code>test_ephemeral.py</code></td>
+<td>The runner and its configuration, the gateway's checks and tokens, the broker check before Kafka, ephemeral data never stored</td>
+</tr>
+<tr>
+<td>Each real connector</td>
+<td><code>ingestion/&lt;id&gt;/tests/</code> of the plugins repo (<code>test_fogos.py</code>, <code>test_ipma.py</code>, <code>test_opensky.py</code>, ...) and <code>ingestion/tests/test_bundles.py</code></td>
+<td>Mapping, failure handling and NFR-AVL-1 timing against simulated HTTP; each bundle's manifest, image and code agree</td>
+</tr>
+<tr>
+<td>Promoter</td>
+<td><code>core_api/tests/business/services/test_promoter*.py</code></td>
+<td>Real Time DB → Global DB for incidents, assets and observations, idempotence, operator-owned fields, positions of another source's assets, quality checks</td>
+</tr>
+<tr>
+<td>API</td>
+<td><code>core_api/tests/presentation/routers/</code> (<code>test_incidents.py</code>, <code>test_assets.py</code>, <code>test_observations.py</code>, <code>test_sources.py</code>, <code>test_stream.py</code>, ...)</td>
+<td>GeoJSON endpoints, filters, extensions, source status, SSE</td>
+</tr>
+<tr>
+<td>Whole pipeline</td>
+<td><code>core_api/tests/test_pipeline_end_to_end.py</code></td>
+<td>A connector reaches the API through Kafka's message format, a failing one does not affect the others, a new connector needs no change in the core</td>
+</tr>
+</tbody>
+</table>
+<p>The worker tests need no database. The core API tests need a PostGIS and a Postgres database (<code>TEST_GLOBAL_DB_URL</code>, <code>TEST_REALTIME_DB_URL</code>); in CI (<code>.github/workflows/tests.yml</code>) they run against a PostGIS service container and fail, instead of being skipped, if the variables are missing.</p>
+<h2 id="connectors-today">Connectors today</h2>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>Feeds</th>
+<th>Writes</th>
+<th>Reaches the API as</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fogos</code></td>
+<td>Active occurrences of every type; aircraft fleet positions and tracks; satellite fire perimeters and detections without an incident; PyroCast spread simulations; burned areas (inline KML and ICNF figures, plus large closed fires once a day)</td>
+<td><code>incident</code>, <code>incident_source</code>, <code>fogos_incident_detail</code>, <code>fogos_perimeter</code>, <code>fogos_burn_area</code>, <code>fogos_simulation</code>, <code>asset</code>, <code>observation</code> (<code>incident_resources</code>, <code>satellite_hotspot</code>), <code>adsb_track_point</code></td>
+<td><code>/api/incidents</code> and its <code>extensions</code>, <code>/api/assets</code>, <code>/api/observations</code></td>
+<td>Needs <code>FOGOS_API_KEY</code>; disabled without it. Seven feeds on four sources share one request budget (150 per 60 s, half of the API limit). Satellite and simulation data are not official and carry the source disclaimer</td>
+</tr>
+<tr>
+<td><code>ipma</code></td>
+<td>Warnings, fire risk, seismic, stations and their readings, forecasts, climate; the weather field interpolated from the stations</td>
+<td><code>observation</code>, <code>ipma_*</code>, <code>ipma_field_point</code> (<strong>ephemeral</strong>)</td>
+<td><code>/api/observations</code> (the <code>ipma_*</code> tables stay in the Real Time DB); map layers of air temperature, wind, pressure, humidity and precipitation, each with the views <em>Campo</em> (the interpolated field) and <em>Estações</em> (the latest reading of each station)</td>
+<td>Free use without profit-making purposes, citing the source with the IPMA logo and link</td>
+</tr>
+<tr>
+<td><code>openmeteo</code></td>
+<td>Daily weather of a 0.25 degree grid: the latest 10 days once a day (ERA5 archive); the last 3 days, today and the next 3 from the forecast API every 3 h; and an optional history backfill</td>
+<td><code>observation</code> (<code>weather_daily</code>, <code>weather_forecast_daily</code>, kept apart so the AI training dataset only learns from the archive)</td>
+<td><code>/api/observations</code></td>
+<td>Open data, non-commercial free tier (10 000 calls a day); uses about 220 for the archive and about 1 700 for the forecast, plus 5 000 while <code>OPENMETEO_BACKFILL_FROM</code> is set</td>
+</tr>
+<tr>
+<td><code>opensky</code></td>
+<td>States of every aircraft in its boxes, airports, flights</td>
+<td><code>observation</code> (<code>aircraft_position</code>, the latest position of each aircraft with its <code>emergency</code> class), <code>asset</code>, <code>adsb_track_point</code>, <code>adsb_airport_event</code>, <code>adsb_airport</code>, <code>adsb_flight</code></td>
+<td><code>/api/observations</code>, <code>/api/assets</code> (the <code>adsb_*</code> tables stay in the Real Time DB)</td>
+<td>Anonymous or OAuth2. Stores all traffic since 2026-11-30; Assets and takeoffs/landings only for the aircraft in <code>config/opensky_aircraft.json</code>. Emergency class: squawk 7500/7600/7700, the aircraft list, or a callsign prefix of <code>config/emergency_callsigns.json</code> (<code>emergency_aircraft.py</code>). Configured in Plugins → Configurar (<code>OPENSKY_*</code> settings); disabled, with the reason, when its daily credits would exceed the limit</td>
+</tr>
+<tr>
+<td><code>aisstream</code></td>
+<td>Vessels around mainland Portugal, Madeira and the Azores, from a WebSocket kept open in a thread</td>
+<td><code>observation</code> (<code>vessel_position</code>, the latest position, name, type and <code>emergency</code> class of each vessel), <code>ais_position</code></td>
+<td><code>/api/observations</code> (<code>ais_position</code> stays in the Real Time DB)</td>
+<td>Needs <code>AISSTREAM_API_KEY</code>; disabled without it. No published license, no SLA. Emergency class: distress beacons (MMSI 970/972/974, nav status 14) and SAR, law enforcement and medical ship types (a warship is military, not an emergency). Never in the public application</td>
+</tr>
+<tr>
+<td><code>tomtom</code></td>
+<td>Road incidents and jams of mainland Portugal, in 24 cells under TomTom's 10 000 km² limit</td>
+<td><code>traffic_incident</code> (<strong>ephemeral</strong>)</td>
+<td>map layer <code>roads</code> (from the broker's memory)</td>
+<td>Needs <code>TOMTOM_API_KEY</code>; disabled without it, or when <code>86400 / TOMTOM_INTERVAL_S * 24</code> exceeds <code>TOMTOM_DAILY_REQUESTS</code>. Never stored (see <em>Ephemeral feeds</em>)</td>
+</tr>
+<tr>
+<td><code>mock</code></td>
+<td>Synthetic incidents and assets</td>
+<td><code>incident</code>, <code>incident_source</code>, <code>asset</code></td>
+<td><code>/api/incidents</code>, <code>/api/assets</code></td>
+<td>Development and tests</td>
+</tr>
+</tbody>
+</table>
+<h2 id="known-limits">Known limits</h2>
+<ul>
+<li><strong>Plugin state is in memory.</strong> The Fogos plugin remembers which incidents were open. A failed delivery no longer loses a closure, but after a restart of its container (or a change of its configuration, which rebuilds the connector), closures that happened in between are lost. Rebuilding the state from the Global DB needs a <code>CoreReader</code>, which no host has. The Open-Meteo history cursor is in memory too: a restart starts the backfill again (rows are not duplicated, calls are spent), so remove <code>OPENMETEO_BACKFILL_FROM</code> when it finishes.</li>
+<li><strong>Aircraft are mapped to agencies through the OpenSky aircraft list.</strong> The Fogos.pt fleet carries its operator as the agency. OpenSky stores every aircraft in its boxes, but makes an Asset only for those of <code>config/opensky_aircraft.json</code> marked <code>asset: true</code>, with the agency, type and call sign from the list. An aircraft marked <code>asset: false</code> (the Fogos.pt fleet) produces a <code>position_of</code> row that moves the Fogos.pt Asset, so an aircraft seen by both sources appears once. The track points of both sources share the bare <code>icao24</code>. The list is part of the plugin's image (it is not a setting): changing it means installing a new version of the plugin.</li>
+<li><strong>A Fogos.pt aircraft without an operator shows its key as the callsign</strong> (<code>FOGOS:4CA123</code>), because the Promoter uses the upper-case <code>natural_key</code> when there is no <code>agency_ref</code>.</li>
+<li><strong>Burned areas of small closed fires are not ingested.</strong> The ICNF figures arrive after a fire ends, when it has left the active list. Only fires over 1 000 ha are read again (once a day).</li>
+<li><strong>Fogos.pt simulation is one incident at a time.</strong> <code>/v2/fire/simulation</code> returns the latest simulation only; with many active fires, some of them may be missed between two polls.</li>
+<li><strong>No retention.</strong> Assets, observations and the Real Time DB are not pruned. The OpenSky traffic stored before the aircraft list filter is removed once with the scripts in <code>tools/opensky_cleanup/</code>.</li>
+<li><strong>No conditional requests.</strong> <code>etag</code> and <code>last-modified</code> are read but not sent back, so the host skips unchanged data but the request is still made.</li>
+<li><strong>One container per plugin, not per feed</strong>, as described in <em>Failure isolation</em>.</li>
+<li><strong>Track points and plugin tables are not queryable through the API</strong> (except the incident extensions). They are in the Real Time DB by design.</li>
+<li><strong>Large geometries are simplified.</strong> Perimeters, burned areas and simulations are reduced to fit one row (see <em>Extension of an incident</em>). The original vertex count is kept in the row.</li>
+<li><strong>OpenSky takeoffs and landings are detected from two readings in a row.</strong> With 300 s between readings a quick turnaround is missed, low-flying helicopters often have no ADS-B coverage near the ground, and the last state of each aircraft is in memory, so the first readings after a restart produce no events.</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../architecture/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Architecture">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Architecture
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../promoter/" class="md-footer__link md-footer__link--next" aria-label="Next: Promoter: design notes">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Promoter: design notes
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Ad Omnia · University of Aveiro · <a href="../../../privacy/">Privacy</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Ad-Omnia" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.indexes", "navigation.footer", "toc.follow", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/home.js"></script>
+      
+        <script src="../../../javascripts/nav.js"></script>
+      
+        <script src="../../../javascripts/deck.js"></script>
+      
+        <script src="../../../javascripts/minutes.js"></script>
+      
+        <script src="../../../javascripts/videos.js"></script>
+      
+        <script src="../../../javascripts/theme.js"></script>
+      
+        <script src="../../../javascripts/cite.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,4494 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Formal problem behind the tactical recommendation engine, the approaches compared and the decision">
+      
+      
+      
+        <link rel="canonical" href="https://ad-omnia.github.io/milestones/ms4-transition/resource-allocation/">
+      
+      
+        <link rel="prev" href="../occurrence-risk/">
+      
+      
+        <link rel="next" href="../dispatch-recommendations/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../assets/logo-mono-black.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Resource allocation and routing - Ad Omnia</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../../stylesheets/fonts.css">
+    
+      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+  
+  <link rel="icon" href="../../../assets/logo-mono-white.svg" media="(prefers-color-scheme: dark)">
+  <link rel="preload" href="../../../assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>document.documentElement.classList.add("ad-js");try{["ad-nav-collapsed","ad-toc-collapsed"].forEach(function(k){if(localStorage.getItem(k))document.documentElement.classList.add(k)})}catch(e){}</script>
+
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#resource-allocation-and-routing" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../.." title="Ad Omnia" class="md-header__button md-logo" aria-label="Ad Omnia" data-md-component="logo">
+      
+  <img src="../../../assets/logo-colour-black.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Ad Omnia
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Resource allocation and routing
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Ad-Omnia/ad-omnia.github.io" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ad-Omnia/ad-omnia.github.io
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../journey/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Journey
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Milestones
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../minutes/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Minutes
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../team/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Team
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+  
+    
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../.." title="Ad Omnia" class="md-nav__button md-logo" aria-label="Ad Omnia" data-md-component="logo">
+      
+  <img src="../../../assets/logo-colour-black.svg" alt="logo">
+
+    </a>
+    Ad Omnia
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Ad-Omnia/ad-omnia.github.io" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    Ad-Omnia/ad-omnia.github.io
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../journey/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Journey
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Milestones
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Milestones
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS1 - Inception
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS1 - Inception
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/project-description/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project description
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/calendar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project calendar
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/communication-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Communication plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms1-inception/presentation-1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS2 - Elaboration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS2 - Elaboration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/personas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Personas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/user-stories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User stories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/use-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/data-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/brand-identity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Brand identity guidelines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/work-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ad Omnia work plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms2-elaboration/presentation-2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_2_4" id="__nav_2_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS3 - Construction
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS3 - Construction
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/threat_model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/gdpr-compliance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GDPR compliance analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/data-source-licenses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data source licenses
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/software-licenses/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Software licenses and intellectual property
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/accessibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/videos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Videos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ms3-construction/presentation-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2_5" id="__nav_2_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MS4 - Transition
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    MS4 - Transition
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connector-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connector plugin contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../promoter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Promoter: design notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugin-extensions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugin extensions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-source-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data source updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../source-attributions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Source attributions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../incident-severity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Incident severity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../public-incident-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public Incident Fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../training-dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Training dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prediction-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prediction API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ai-monitoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI monitoring and retraining
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../occurrence-risk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Occurrence risk forecast
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource allocation and routing
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resource allocation and routing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#decision-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The problem
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The problem">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-kind-of-problem-it-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What kind of problem it is
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-recommendation-model-per-agency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One recommendation model per agency
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugin-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugin extensions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input data
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Input data">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incidents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resources
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#locations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Locations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#road-network-and-travel-times" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Road network and travel times
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#predictions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predictions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Predictions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#external-forecasts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        External forecasts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#formal-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Formal model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Formal model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fast-loop-dispatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fast loop: dispatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#slow-loop-future-value-and-repositioning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slow loop: future value and repositioning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#informed-fallback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Informed fallback
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#two-small-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two small examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-compared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches compared
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Approaches compared">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#choosing-units-now" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing units now
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#taking-the-future-into-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Taking the future into account
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#routing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Routing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decision">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-a-recommendation-is-produced" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a recommendation is produced
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#when-something-fails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When something fails
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keeping-it-fast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping it fast
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conditions-on-this-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conditions on this decision
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Conditions on this decision">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#evaluation-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluation plan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#impact-on-requirements-and-data-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impact on requirements and data model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#risks-and-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Risks and limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dispatch-recommendations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dispatch recommendations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation-4/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 4 - Checkpoint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../presentation-5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentation 5 - MS4
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../minutes/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minutes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Minutes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-09-23_Minute1_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 1 · 23 Sep 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-09-30_Minute2_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 2 · 30 Sep 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-06_Minute3_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 3 · 6 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-07_Minute4_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 4 · 7 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-14_Minute5_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 5 · 14 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-10-29_Minute6_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 6 · 29 Oct 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-11-05_Minute7_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 7 · 5 Nov 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../minutes/2026-12-07_Minute7_AdOmnia/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Minute 7 · 7 Dec 2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../team/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Team
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#decision-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The problem
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The problem">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-kind-of-problem-it-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What kind of problem it is
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scope
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#one-recommendation-model-per-agency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One recommendation model per agency
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugin-extensions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugin extensions
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#input-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Input data
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Input data">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#incidents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incidents
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#resources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resources
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#locations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Locations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#road-network-and-travel-times" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Road network and travel times
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#predictions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Predictions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Predictions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#external-forecasts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        External forecasts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#formal-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Formal model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Formal model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fast-loop-dispatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fast loop: dispatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#slow-loop-future-value-and-repositioning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slow loop: future value and repositioning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#informed-fallback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Informed fallback
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#two-small-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two small examples
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#approaches-compared" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approaches compared
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Approaches compared">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#choosing-units-now" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing units now
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#taking-the-future-into-account" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Taking the future into account
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#routing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Routing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Decision">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-a-recommendation-is-produced" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a recommendation is produced
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#when-something-fails" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When something fails
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#keeping-it-fast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping it fast
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conditions-on-this-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conditions on this decision
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Conditions on this decision">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#evaluation-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluation plan
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#impact-on-requirements-and-data-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Impact on requirements and data model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#risks-and-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Risks and limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+  
+
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+    <div class="ad-doc-actions">
+      
+        <a class="ad-doc-action" href="../resource-allocation.md" download target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Markdown
+        </a>
+      
+      <button class="ad-doc-action ad-doc-action--icon" type="button" onclick="window.print()" title="Print" aria-label="Print">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+      </button>
+    </div>
+  
+  
+                  
+
+
+  
+  
+
+
+<h1 id="resource-allocation-and-routing">Resource allocation and routing</h1>
+<p class="ad-lede">The tactical recommendation engine proposes which resources to send, move or release, by which route, and when they should arrive (US-7). This document defines that problem before it is implemented: its inputs, constraints and objective, the approaches compared, the one chosen, and what it needs from the predictive engine.</p>
+
+<h2 id="decision-summary">Decision summary</h2>
+<ul>
+<li><strong>Two decision loops.</strong> A fast loop recommends dispatches in seconds. A slow loop uses forecasts to work out how much each available unit is worth where it stands, and recommends repositioning.</li>
+<li><strong>Fast loop.</strong> An assignment model with side constraints, solved by CP-SAT from <a class="ad-cite" href="https://developers.google.com/optimization/cp/cp_solver" title="OR-Tools CP-SAT solver">Google OR-Tools</a> under a short time limit.</li>
+<li><strong>Slow loop.</strong> Scenarios sampled from the predictive engine are simulated to build a table of unit values per zone and type, which prices the cost of taking a unit away.</li>
+<li><strong>Informed fallback.</strong> A greedy rule that uses the same costs and the same value table. If the solver cannot answer, the recommendation still takes forecasts into account.</li>
+<li><strong>Routing.</strong> Self-hosted <a class="ad-cite" href="https://github.com/valhalla/valhalla" title="Valhalla">Valhalla</a> over OpenStreetMap data, with OSRM as the fallback if the checks in <a href="#conditions-on-this-decision">Conditions on this decision</a> fail.</li>
+<li><strong>General and specialist models.</strong> General prediction models, such as wildfires, run in the platform for every entity that uses the private application. Specialist models for restricted data, such as offence data and health data, are managed by plugins. All forecasts reach the engine in the same format.</li>
+<li><strong>One recommendation model per agency.</strong> Each agency has its own rules, priorities and evaluation, on top of a shared solver, fallback and routing service.</li>
+<li><strong>Core engine.</strong> The engine reads core entities and nothing from a plugin's own data. Rules that need an agency's own data can be added through a plugin contract.</li>
+<li><strong>People decide.</strong> The engine only produces recommendations. Nothing is applied until an operator accepts or adjusts it (FR-REC-3).</li>
+</ul>
+<p>A minimal version of the fast loop now runs: <a href="../dispatch-recommendations/">Dispatch recommendations</a> describes what it does, what was measured and its limits. The rest of the model has not been run yet, and the size, time and quality figures below are targets, not measurements.</p>
+<h2 id="the-problem">The problem</h2>
+<p>When an incident needs a response, an operator has to answer three questions under pressure: which units go, which route they take, and what the choice costs elsewhere. The last question is the hard one. Several incidents can compete for the same units, and a unit sent now is not available for the next call, so a good answer depends on what is likely to happen next.</p>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>What it requires</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-REC-1</td>
+<td>Recommendations to assign or release resources, each with a justification</td>
+</tr>
+<tr>
+<td>FR-REC-2</td>
+<td>Routes and estimated arrival times over the road network</td>
+</tr>
+<tr>
+<td>FR-REC-3</td>
+<td>Applied only after explicit operator confirmation, with the decision stored</td>
+</tr>
+<tr>
+<td>UC-13, alternative flow 3a</td>
+<td>If no route can be computed, the recommendation is shown without one and says why</td>
+</tr>
+<tr>
+<td>NFR-AVL-2</td>
+<td>If the engine fails, the failure is shown and the rest of the platform keeps working</td>
+</tr>
+<tr>
+<td>NFR-AVL-3</td>
+<td>The private application keeps working without internet access</td>
+</tr>
+<tr>
+<td>NFR-PERF-2</td>
+<td>The reference scale for a major incident: 500 incidents and 2500 resources</td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-kind-of-problem-it-is">What kind of problem it is</h3>
+<p>Emergency units do not make delivery-style tours with several stops chosen by an optimiser. Their journeys follow a fixed pattern, out to an incident and back. Three consequences shape this document:</p>
+<ol>
+<li><strong>Routing and allocation separate cleanly.</strong> Routing supplies a travel time for each pair, so it does not need to be solved together with allocation.</li>
+<li><strong>Today's choice is an assignment problem.</strong> Matching units to demand is well understood, and exact methods solve the basic form in polynomial time.</li>
+<li><strong>The future turns it into a stochastic problem.</strong> A choice now changes what can be done later, so the model needs a price for what a unit could still do where it is. This is where predictions enter.</li>
+</ol>
+<h3 id="scope">Scope</h3>
+<p>The engine follows the <a href="../../ms2-elaboration/data-model/">data model</a> rule that the core never references a plugin. It reads only core entities and works for any entity that uses the private application.</p>
+<p>Connector plugins translate data from providers into core entities, and the platform stores it. Most forecasts are then calculated by Ad Omnia's own models. Where a provider has more information than we could use ourselves, as with weather, we use its forecast instead. Forecasts therefore come from three places:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Examples</th>
+<th>Where it comes from</th>
+<th>Who can use it</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>External forecast</td>
+<td>Weather</td>
+<td>Received from providers and combined in the platform (see <a href="#external-forecasts">External forecasts</a>)</td>
+<td>Any unit that uses the private application</td>
+<td>Provider forecasts, through connectors installed in every deployment</td>
+</tr>
+<tr>
+<td>General model</td>
+<td>Wildfires</td>
+<td>In the platform, in every private deployment</td>
+<td>Any unit that uses the private application</td>
+<td>Public sources, through connectors installed in every deployment, and the private database</td>
+</tr>
+<tr>
+<td>Specialist model</td>
+<td>Offence data, health data</td>
+<td>In a plugin</td>
+<td>The entity that has the plugin</td>
+<td>Restricted data, kept in the plugin's own database</td>
+</tr>
+</tbody>
+</table>
+<p>Where a cause has neither, the platform uses historical rates and says so in the recommendation.</p>
+<p>General and specialist models are both pre-trained and then refined locally. A model is delivered already trained, on public or synthetic data, so it works from the first day. Each private instance then refines it with its own data: the private database for general models, and the plugin's own database for specialist models. That data and the refined model stay in the instance. A refined version replaces the current one only if it performs better on recent local data, and the previous version is kept so it can be restored. What exists today is the first half: a model is trained on a dataset snapshot and is used only after a person checks its results and promotes it, with the hash of every file recorded (see <a href="../ai-monitoring/#how-to-retrain">AI monitoring</a>). Local refinement and the automatic comparison on recent local data are not built yet.</p>
+<p>General and specialist models report the same outputs in the same format, stored as core Prediction records, so the engine does not need to know which model produced a forecast. A specialist plugin writes only aggregated forecasts, per zone and time window, with no personal data.</p>
+<p>Forecasts and recommendations stay in the private application. The public application reads from its own database, and the private application's API sends it only what an operator has approved for publication (FR-PUB-1, NFR-SEC-2).</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>How it is modelled</th>
+<th>Calculated by Ad Omnia</th>
+<th>Core data used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Current demand</td>
+<td>Demand slots from a profile</td>
+<td>Slots still open</td>
+<td>Incident, Assignment</td>
+</tr>
+<tr>
+<td>Future demand</td>
+<td>Value table per zone and unit type</td>
+<td>Demand forecast (general or specialist model) and value table</td>
+<td>Incident, Observation, Risk Rating, Zone</td>
+</tr>
+<tr>
+<td>Incident escalation</td>
+<td>Anticipated slots, weighted by probability</td>
+<td>Progression forecast (general or specialist model)</td>
+<td>Incident, Observation, Prediction</td>
+</tr>
+<tr>
+<td>Repositioning idle units</td>
+<td>Separate decisions in the slow loop</td>
+<td>Recommended moves</td>
+<td>Asset, Agency location as the standby point</td>
+</tr>
+<tr>
+<td>Reassigning a working unit</td>
+<td>Candidate with a cost, reopening its current slot</td>
+<td>Recommended reassignments</td>
+<td>Assignment, Incident severity</td>
+</tr>
+<tr>
+<td>Realistic speeds</td>
+<td>Corrected travel times with uncertainty</td>
+<td>Travel time correction</td>
+<td>Observation of asset positions</td>
+</tr>
+<tr>
+<td>Units that do not use roads</td>
+<td>Straight-line distance and speed per unit type</td>
+<td>Estimated arrival, with no route</td>
+<td>Asset type and position</td>
+</tr>
+</tbody>
+</table>
+<p>Everything in this table still needs data to arrive through connectors. How good each forecast can be depends on the data available for each cause, but the method does not change.</p>
+<h3 id="one-recommendation-model-per-agency">One recommendation model per agency</h3>
+<p>Agencies do not respond in the same way, so the recommendation model is specialised for each one. Each agency runs its own private instance. A model serves that agency and recommends only its units, but it can also see the tasks of other agencies on any event its agency has joined. All models share the same solver, fallback, routing service and method for valuing units.</p>
+<table>
+<thead>
+<tr>
+<th>What is specialised</th>
+<th>Example of how agencies can differ (illustrative)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Demand profiles and unit types</td>
+<td>Several vehicles for a fire, one ambulance for a single casualty</td>
+</tr>
+<tr>
+<td>Target arrival times</td>
+<td>Minutes for a medical emergency, longer for a forest access road</td>
+</tr>
+<tr>
+<td>Priority weights and penalties</td>
+<td>How strongly severity outranks total travel time</td>
+</tr>
+<tr>
+<td>Delay limit</td>
+<td>An agency required to send the closest unit sets this limit to zero</td>
+</tr>
+<tr>
+<td>Minimums per zone</td>
+<td>Cover that must always remain in place</td>
+</tr>
+<tr>
+<td>Eligibility rules</td>
+<td>Which unit types may respond to which incidents and zones</td>
+</tr>
+<tr>
+<td>Forecasts used</td>
+<td>General models, plus the agency's specialist models</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Information shared between agencies.</strong> For now, sharing works per event, and sending is manual, because agencies need formal agreements and procedures before exchanging information. Operators must link every task, meaning an assignment or an order, to an event. Nothing leaves an instance until an operator sends it.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Proposed answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who can send to whom</td>
+<td>Only agencies with an agreement in place. They are registered in each instance when the agreement is made, and each instance has its own key</td>
+</tr>
+<tr>
+<td>Who can join an event</td>
+<td>Only an agency that has received it. Its operator accepts the event, with or without having tasks on it, and agencies never browse a list of events</td>
+</tr>
+<tr>
+<td>How two agencies know it is the same event</td>
+<td>The event gets an identifier when first sent. The receiving operator links it to an existing incident or creates a new one</td>
+</tr>
+<tr>
+<td>What is sent</td>
+<td>A fixed form with the event's type and location and, per task, the unit type, status and arrival estimate. The operator reviews it before sending. Task text and data held by specialist plugins are not included</td>
+</tr>
+<tr>
+<td>How it travels</td>
+<td>The operator's action sends one encrypted message out to a small mailbox service, and the other instance collects it. Instances never accept inbound connections, and the mailbox cannot read the content</td>
+</tr>
+<tr>
+<td>Without a connection</td>
+<td>Messages wait and are sent when the connection returns, and the sender sees whether each was delivered. An operator can also export a signed file and deliver it through an approved channel</td>
+</tr>
+<tr>
+<td>What happens if two agencies change something</td>
+<td>Each agency only changes its own tasks, so the owner's latest version is always the right one</td>
+</tr>
+<tr>
+<td>How it is recorded</td>
+<td>Each send and each acceptance is logged with who, what, to whom, when and under which agreement</td>
+</tr>
+</tbody>
+</table>
+<p>A model uses this information to see how an event is already being responded to, which units another agency has committed and when they should arrive. Units from another agency that can fill a slot reduce that slot's demand, so the same need is not covered twice. Because updates are manual, the information is only as recent as the last send: each item shows its age, and past an age limit it no longer reduces demand and the recommendation warns about it.</p>
+<p>These rules are versioned configuration held per agency. Rules that need data the core does not hold are added through a plugin. Each agency's model is reviewed and evaluated separately, because good results for one agency say nothing about another.</p>
+<h3 id="plugin-extensions">Plugin extensions</h3>
+<p>Some useful capabilities depend on data or rules that belong to particular agencies, so they are left out of the core. They stay possible through a contract that the core defines and plugins implement. A plugin can:</p>
+<ul>
+<li>exclude an asset and slot pair, giving a reason;</li>
+<li>add to the cost of a pair, giving a reason;</li>
+<li>add demand slots to an incident;</li>
+<li>add details to a recommendation item, such as a destination;</li>
+<li>publish forecasts from a specialist model in the common format;</li>
+<li>bring in a new data source, translated into core entities such as Incident and Observation.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Possible plugin</th>
+<th>What it would add</th>
+<th>Data it would bring</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aerial means</td>
+<td>Cycle time, endurance, and daylight and weather rules</td>
+<td>Aircraft performance, water sources</td>
+</tr>
+<tr>
+<td>Crew duty and fuel</td>
+<td>Whether a unit can complete the job</td>
+<td>Time on duty and endurance, per unit and never per person</td>
+</tr>
+<tr>
+<td>Patient transport</td>
+<td>Recommended hospital and the time the unit stays busy</td>
+<td>Hospital capabilities and load</td>
+</tr>
+<tr>
+<td>Traffic</td>
+<td>Adjustment to travel times</td>
+<td>A traffic feed, where internet access exists</td>
+</tr>
+<tr>
+<td>CCTV analysis</td>
+<td>Detected incidents, blocked roads and crowd levels</td>
+<td>Camera feeds, processed inside the plugin. Only the results reach the core, never the video</td>
+</tr>
+<tr>
+<td>Other new data sources</td>
+<td>New observations that forecasts and recommendations can use</td>
+<td>For example drone imagery, environmental sensors or satellite detections</td>
+</tr>
+</tbody>
+</table>
+<p>Plugin results reach the engine through the Plugin Validation Broker, and each one is recorded in the recommendation's justification. They are read in advance and never during a solve, so a slow or failing plugin cannot delay a recommendation. Plugins cannot create or apply recommendations.</p>
+<h2 id="input-data">Input data</h2>
+<p>The engine works on a snapshot of the current state. Most of it is already in the data model, and the gaps are listed in <a href="#impact-on-requirements-and-data-model">Impact on requirements and data model</a>.</p>
+<h3 id="incidents">Incidents</h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Source</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type and severity</td>
+<td>Incident</td>
+<td>Demand profile and priority weight</td>
+</tr>
+<tr>
+<td>Location or affected area</td>
+<td>Incident</td>
+<td>Destination, reduced to an access point on the road network</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Incident</td>
+<td>Active and in-resolution incidents are considered. Closed ones release their units</td>
+</tr>
+<tr>
+<td>Units already committed</td>
+<td>Assignment, and other agencies' tasks on events the agency has joined</td>
+<td>Subtracted from the demand</td>
+</tr>
+<tr>
+<td>Rejected suggestions</td>
+<td>Recommendation</td>
+<td>A rejected unit is not suggested again for that incident until the situation changes</td>
+</tr>
+<tr>
+<td>Progression</td>
+<td>Prediction</td>
+<td>Anticipated slots and areas that routes should avoid</td>
+</tr>
+</tbody>
+</table>
+<p>Each incident type and severity maps to a <strong>demand profile</strong>: a list of slots, where each slot is one unit needed, the unit types that can fill it, and a target arrival time. The first slot has the tightest target, because the first arrival usually matters most.</p>
+<p>Profiles start from practitioner estimates and are refined from Assignment history as it builds up. History records what was sent, which may differ from what was needed, so it cannot be treated as the truth on its own.</p>
+<h3 id="resources">Resources</h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Source</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type</td>
+<td>Asset</td>
+<td>Which slots the unit can fill</td>
+</tr>
+<tr>
+<td>Agency</td>
+<td>Asset</td>
+<td>Whether the unit may be suggested for this incident</td>
+</tr>
+<tr>
+<td>Status and current assignment</td>
+<td>Asset, Assignment</td>
+<td>Candidate for dispatch, release or reassignment</td>
+</tr>
+<tr>
+<td>Last known position and last update</td>
+<td>Asset</td>
+<td>Start of the route, and how far it can be trusted</td>
+</tr>
+</tbody>
+</table>
+<p>Real positions of civil protection vehicles are not available to the project. The proof of concept will load a synthetic fleet as ordinary Asset records, alongside any assets that connectors provide, so results will describe the model's behaviour and not real operational performance.</p>
+<h3 id="locations">Locations</h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Source</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zones and their boundaries</td>
+<td>Zone (CAOP, see <a href="../../ms3-construction/data-source-licenses/">Data source licenses</a>)</td>
+<td>Value table and agency minimums</td>
+</tr>
+<tr>
+<td>Standby points</td>
+<td>Agency location</td>
+<td>Where a unit can be repositioned</td>
+</tr>
+<tr>
+<td>Access points</td>
+<td>Derived</td>
+<td>Nearest point on the road network to an incident, unit or forest area</td>
+</tr>
+</tbody>
+</table>
+<h3 id="road-network-and-travel-times">Road network and travel times</h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Source</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Road graph with speeds and restrictions</td>
+<td>OpenStreetMap extract for Portugal, held locally</td>
+<td>Fastest routes</td>
+</tr>
+<tr>
+<td>Correction by road class, hour and unit type</td>
+<td>Learned from Observations</td>
+<td>Default speeds are not those of a vehicle responding to an emergency</td>
+</tr>
+<tr>
+<td>Areas to avoid</td>
+<td>Other active incidents, projected areas, operator closures</td>
+<td>Routes must not cross them</td>
+</tr>
+</tbody>
+</table>
+<h3 id="predictions">Predictions</h3>
+<p>The predictions below are calculated by the platform: by general models in the predictive engine (Module 6), and by specialist models in plugins. It works in three steps:</p>
+<ol>
+<li>Providers send data, such as incident updates, and forecasts where they know more than we do, such as weather.</li>
+<li>The platform stores it, which builds up the history.</li>
+<li>The models calculate the predictions below from that history, the current data and the external forecasts, and the recommendation engine uses them.</li>
+</ol>
+<p>This list is the contract each model implements for its cause, as far as its data allows, and it widens prediction from risk maps to a general view of demand. Forecasts for different causes are combined when scenarios are drawn. Until a model is trained, each prediction uses a simpler calculation from the same data, shown in the last column, so the recommendation engine does not have to wait for it.</p>
+<table>
+<thead>
+<tr>
+<th>Prediction</th>
+<th>Detail</th>
+<th>Used for</th>
+<th>Calculation until a model is trained</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Incident arrivals</td>
+<td>Rate per zone, type, severity and time window, with uncertainty</td>
+<td>Scenarios</td>
+<td>Historical rates, as in Risk Rating</td>
+</tr>
+<tr>
+<td>Joint scenarios</td>
+<td>Samples that keep dependence between zones, such as a dry, windy day causing many fires at once</td>
+<td>Value table</td>
+<td>Independent sampling from the rates</td>
+</tr>
+<tr>
+<td>Escalation</td>
+<td>Probability that an incident needs more units, and which ones</td>
+<td>Anticipated slots</td>
+<td>Historical pattern by type and severity</td>
+</tr>
+<tr>
+<td>On-scene duration</td>
+<td>Distribution per type and severity</td>
+<td>How long a unit stays busy</td>
+<td>Historical averages</td>
+</tr>
+<tr>
+<td>Units needed</td>
+<td>Suggested demand profile</td>
+<td>Demand profiles</td>
+<td>Practitioner estimates</td>
+</tr>
+<tr>
+<td>Travel time correction</td>
+<td>Distribution by road class, hour and unit type</td>
+<td>Arrival estimates</td>
+<td>Fixed factor per unit type</td>
+</tr>
+</tbody>
+</table>
+<p>Forecasts are judged by the decisions they lead to as well as by their error, following <a class="ad-cite" href="https://arxiv.org/pdf/1710.08005" title="Elmachtoub and Grigas, 2022">Elmachtoub and Grigas</a>: a forecast is only better if it leads to better recommendations in simulation.</p>
+<h4 id="external-forecasts">External forecasts</h4>
+<p>Ad Omnia does not calculate forecasts for which providers have more information than we do, such as weather. When several sources forecast the same variable, the platform uses their simple average. This assumes that all sources are reliable and equally accurate, which is a project decision and has not been measured.</p>
+<ul>
+<li>Sources are aligned to the same place and time before averaging.</li>
+<li>If a source is missing or out of date, the average uses the remaining ones and shows which were used.</li>
+<li>Directions, such as wind direction, use a circular average, because the plain average of 350° and 10° would wrongly give 180°.</li>
+<li>Values that are not numbers, such as warning levels, are not averaged. They are shown as each source gave them.</li>
+<li>The difference between sources is kept as a measure of uncertainty, and it is used when scenarios are drawn.</li>
+</ul>
+<p>The combined forecast is stored as a Prediction linked to its Sources, and each source's attribution still applies.</p>
+<h2 id="formal-model">Formal model</h2>
+<h3 id="fast-loop-dispatch">Fast loop: dispatch</h3>
+<p>This model is built once per agency. Its parameters come from that agency's rules, and its assets are that agency's units. Assets are matched to demand slots, and a slot with no suitable asset is reported as unmet. A surplus unit that no incident needs becomes a release recommendation.</p>
+<p><strong>Sets and parameters</strong></p>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S</td>
+<td>Demand slots: open confirmed slots, anticipated slots, and the slots of working units that could be reassigned</td>
+</tr>
+<tr>
+<td>A, A(s)</td>
+<td>Candidate assets, and those that may fill slot s</td>
+</tr>
+<tr>
+<td>N<sub>z,c</sub></td>
+<td>Available units of type c in zone z</td>
+</tr>
+<tr>
+<td>T<sub>a,s</sub></td>
+<td>Expected travel time of asset a to slot s, after correction</td>
+</tr>
+<tr>
+<td>L<sub>a,s</sub></td>
+<td>Expected time past the target of slot s, from the distribution of the travel time</td>
+</tr>
+<tr>
+<td>w<sub>s</sub></td>
+<td>Priority weight of the incident of slot s, from its severity</td>
+</tr>
+<tr>
+<td>p<sub>s</sub></td>
+<td>Probability that an anticipated slot is really needed, 1 if confirmed</td>
+</tr>
+<tr>
+<td>V<sub>z,c</sub>(n)</td>
+<td>Value of the n-th available unit of type c in zone z, from the slow loop</td>
+</tr>
+<tr>
+<td>r<sub>z,c</sub></td>
+<td>Agency minimum of type c in zone z</td>
+</tr>
+<tr>
+<td>β<sub>a</sub></td>
+<td>Cost of taking a working unit from its current job</td>
+</tr>
+<tr>
+<td>ε<sub>a,s</sub></td>
+<td>Penalty for weak evidence, such as an estimated route or an ageing position, plus any cost added by a plugin</td>
+</tr>
+<tr>
+<td>ρ, γ</td>
+<td>Weights on lateness and on a missed minimum</td>
+</tr>
+<tr>
+<td>P, P<sub>f</sub></td>
+<td>Cost of an unfilled confirmed slot and of an unfilled anticipated slot, with P<sub>f</sub> lower than P</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Decision variables</strong></p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td 0_ 1>x<sub>a,s</sub> ∈</td>
+<td>Asset a is recommended for slot s. For a working unit in its own slot, this means it stays</td>
+</tr>
+<tr>
+<td 0_ 1>u<sub>s</sub> ∈</td>
+<td>Slot s stays unfilled</td>
+</tr>
+<tr>
+<td 0_ 1>k<sub>z,c,n</sub> ∈</td>
+<td>The n-th unit of type c stays available in zone z</td>
+</tr>
+<tr>
+<td>g<sub>z,c</sub> ≥ 0, integer</td>
+<td>Shortfall against an agency minimum</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hard constraints</strong> are never broken.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Rule</th>
+<th>Formulation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>H1</td>
+<td>Each slot is filled once or reported as unfilled</td>
+<td>Σ<sub>a ∈ A(s)</sub> x<sub>a,s</sub> + u<sub>s</sub> = 1, for every slot s</td>
+</tr>
+<tr>
+<td>H2</td>
+<td>A unit goes to one place at most</td>
+<td>Σ<sub>s</sub> x<sub>a,s</sub> ≤ 1, for every asset a</td>
+</tr>
+<tr>
+<td>H3</td>
+<td>Only eligible units can fill a slot</td>
+<td>x<sub>a,s</sub> exists only if a ∈ A(s)</td>
+</tr>
+<tr>
+<td>H4</td>
+<td>Counts link dispatch to future value</td>
+<td>Σ<sub>n</sub> k<sub>z,c,n</sub> = N<sub>z,c</sub> − Σ<sub>a in z, of type c</sub> Σ<sub>s</sub> x<sub>a,s</sub>, for every zone z and type c</td>
+</tr>
+</tbody>
+</table>
+<p>An asset belongs to A(s) only if all of these hold:</p>
+<ul>
+<li>Its type is accepted by the slot.</li>
+<li>It is available, surplus, or working on an incident of lower severity than the slot's. A reassignment reopens its current slot, because that slot stays in S, and it is always shown as a reassignment.</li>
+<li>It belongs to the agency this model serves, and that agency's rules allow its type to respond to this incident type and zone.</li>
+<li>Its last position is newer than the staleness limit.</li>
+<li>No installed plugin has excluded the pair.</li>
+<li>Its arrival is within the <strong>delay limit</strong> of the fastest eligible unit for that slot. This is the safety limit on forecasts: however valuable a unit looks for the future, it cannot make a real incident wait beyond this limit.</li>
+<li>The operator has not rejected it for this incident since the situation last changed.</li>
+<li>It is among the nearest candidates for that slot (see <a href="#keeping-it-fast">Keeping it fast</a>).</li>
+</ul>
+<p><strong>Soft constraint.</strong> It is kept when possible and broken at a cost.</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Rule</th>
+<th>Formulation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>Respect agency minimums</td>
+<td>N<sub>z,c</sub> − Σ<sub>a in z, of type c</sub> Σ<sub>s</sub> x<sub>a,s</sub> + g<sub>z,c</sub> ≥ r<sub>z,c</sub></td>
+</tr>
+</tbody>
+</table>
+<p>Because any slot can be reported as unfilled, the model always has a solution. When there are too few units, the result shows which demand is unmet instead of failing.</p>
+<p><strong>Objective function.</strong> The model minimises:</p>
+<p>Σ<sub>s</sub> Σ<sub>a ∈ A(s)</sub> c<sub>a,s</sub> x<sub>a,s</sub> + Σ<sub>s</sub> π<sub>s</sub> u<sub>s</sub> + γ Σ<sub>z,c</sub> g<sub>z,c</sub> − Σ<sub>z,c,n</sub> V<sub>z,c</sub>(n) k<sub>z,c,n</sub></p>
+
+<p>where:</p>
+<p>c<sub>a,s</sub> = w<sub>s</sub> · ( T<sub>a,s</sub> + ρ · L<sub>a,s</sub> ) + β<sub>a</sub> + ε<sub>a,s</sub></p>
+
+<p>π<sub>s</sub> = w<sub>s</sub> · P for a confirmed slot, and π<sub>s</sub> = p<sub>s</sub> · w<sub>s</sub> · P<sub>f</sub> for an anticipated slot</p>
+
+<p>In plain terms:</p>
+<ol>
+<li><strong>Meet confirmed demand.</strong> P is larger than any other cost, and V is capped below it, so an eligible idle unit is never held back while a confirmed slot stays empty.</li>
+<li><strong>Arrive on time.</strong> Time past the target counts more than time before it, and the first slot has the tightest target.</li>
+<li><strong>Prepare for what is likely.</strong> Anticipated slots and future value compete with travel time, in proportion to their probability.</li>
+<li><strong>Disturb as little as possible.</strong> Moving working units and relying on weak evidence both cost something.</li>
+</ol>
+<p>The travel terms are known before solving, and V falls as n grows, so the model stays linear and the solver naturally keeps the most valuable units in place.</p>
+<h3 id="slow-loop-future-value-and-repositioning">Slow loop: future value and repositioning</h3>
+<p>The slow loop runs every few minutes and when a forecast changes. It has two outputs.</p>
+<p><strong>Value table.</strong> It draws a set of scenarios Ω from the predictive engine, each with future incidents, escalations, on-scene durations and travel conditions. This follows the <a class="ad-cite" href="https://edoc.hu-berlin.de/18452/8871" title="Kleywegt, Shapiro and Homem-de-Mello, 2002">sample average approximation</a>: a hard expectation is replaced by an average over samples. For a scenario ω, C<sup>ω</sup> is the weighted lateness and unmet demand when the fallback policy handles that scenario:</p>
+<p>V<sub>z,c</sub>(n) = (1 / |Ω|) Σ<sub>ω</sub> [ C<sup>ω</sup>(n − 1 units) − C<sup>ω</sup>(n units) ]</p>
+
+<p>The result is smoothed so that it falls as n grows, and capped below P. It is also blended with the value from historical rates according to how well calibrated and how recent the forecast is, so a weak forecast counts for less.</p>
+<p><strong>Repositioning.</strong> Using that table, a small assignment model chooses moves y<sub>a,b</sub> ∈ {0, 1}, sending idle asset a to standby point b. It maximises the value gained minus the cost of moving, with at most one destination per unit and a limit on moves per run. These are recommendations like any other, and the operator confirms each one.</p>
+<h3 id="informed-fallback">Informed fallback</h3>
+<p>The fallback serves slots from most to least severe. For each slot, it takes the eligible unit with the lowest c<sub>a,s</sub> + V<sub>z,c</sub>(n), where n is how many units of that type are currently available in the unit's zone. It uses the same constraints, costs and value table as the solver, and it also starts the solver with a valid answer.</p>
+<h3 id="two-small-examples">Two small examples</h3>
+<p>These numbers are illustrative.</p>
+<p><strong>Competing incidents.</strong> Incident A is severe (weight 3) and incident B is moderate (weight 1).</p>
+<table>
+<thead>
+<tr>
+<th>Travel time</th>
+<th>Incident A</th>
+<th>Incident B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Engine 1</td>
+<td>4 min</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>Engine 2</td>
+<td>6 min</td>
+<td>20 min</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Result</th>
+<th>Arrival at A</th>
+<th>Arrival at B</th>
+<th>Weighted cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Closest unit, most severe first</td>
+<td>Engine 1 to A, engine 2 to B</td>
+<td>4 min</td>
+<td>20 min</td>
+<td>3 × 4 + 20 = 32</td>
+</tr>
+<tr>
+<td>Model, lateness ignored</td>
+<td>Engine 2 to A, engine 1 to B</td>
+<td>6 min</td>
+<td>5 min</td>
+<td>3 × 6 + 5 = 23</td>
+</tr>
+</tbody>
+</table>
+<p>The model delays the severe incident by 2 min to reach the other 15 min sooner. This is a judgement, which is why the weights need validation and the operator sees the trade-off.</p>
+<p><strong>Using a forecast.</strong> One incident of weight 1. Engine 1 is 4 min away and is the last engine in its zone. Engine 2 is 9 min away, in a zone with three engines, where its value is 1.</p>
+<table>
+<thead>
+<tr>
+<th>Forecast for engine 1's zone</th>
+<th>Value of engine 1</th>
+<th>Cost of engine 1</th>
+<th>Cost of engine 2</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Calm</td>
+<td>2</td>
+<td>4 + 2 = 6</td>
+<td>9 + 1 = 10</td>
+<td>Engine 1</td>
+</tr>
+<tr>
+<td>Several fires likely</td>
+<td>12</td>
+<td>4 + 12 = 16</td>
+<td>9 + 1 = 10</td>
+<td>Engine 2, if within the delay limit</td>
+</tr>
+</tbody>
+</table>
+<p>The same incident gets a different recommendation because the forecast changed what the choice costs elsewhere. An uninformed rule cannot make this distinction.</p>
+<h2 id="approaches-compared">Approaches compared</h2>
+<h3 id="choosing-units-now">Choosing units now</h3>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Handles competing incidents</th>
+<th>Handles all the constraints</th>
+<th>Solution quality</th>
+<th>Explainable and repeatable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Closest available unit</td>
+<td>No</td>
+<td>Eligibility only</td>
+<td>No guarantee</td>
+<td>Very good</td>
+</tr>
+<tr>
+<td>B. Greedy with informed costs</td>
+<td>Partly</td>
+<td>Most, by construction</td>
+<td>No guarantee</td>
+<td>Very good</td>
+</tr>
+<tr>
+<td>C. Linear assignment</td>
+<td>Yes</td>
+<td>No counts or minimums</td>
+<td>Optimal without side constraints</td>
+<td>Good</td>
+</tr>
+<tr>
+<td>D. Assignment model in CP-SAT</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Optimal or feasible, reported by the solver</td>
+<td>Good</td>
+</tr>
+<tr>
+<td>E. Vehicle routing solver</td>
+<td>Yes</td>
+<td>Models tours we do not need</td>
+<td>Heuristic</td>
+<td>Fair</td>
+</tr>
+<tr>
+<td>F. Metaheuristics</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>No guarantee</td>
+<td>Weak</td>
+</tr>
+</tbody>
+</table>
+<p><strong>A. Closest available unit.</strong> The simplest rule, and regulation requires it in some places: <a class="ad-cite" href="https://econpapers.repec.org/RePEc:eee:ejores:v:219:y:2012:i:3:p:611-621" title="Schmid, 2012">Schmid</a> notes this for Austria. It looks at one incident at a time and is blind to the future, so it is only useful as a benchmark.</p>
+<p><strong>B. Greedy with informed costs.</strong> It is instant and cannot fail, and with the value table it does take the future into account. It still cannot see conflicts between slots, as the first example shows, and it has no way to report how far it is from the best answer.</p>
+<p><strong>C. Linear assignment.</strong> The Jonker-Volgenant method, <a class="ad-cite" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear_sum_assignment.html" title="SciPy linear_sum_assignment">available in SciPy</a>, solves the core exactly and quickly. It has no place for side constraints, including the value of what is left behind in each zone, which is now central to the model.</p>
+<p><strong>D. Assignment model in CP-SAT.</strong> It expresses the whole model directly, and new rules can be added without changing method. When stopped by a <a class="ad-cite" href="https://github.com/google/or-tools/blob/stable/ortools/sat/docs/solver.md" title="CP-SAT solver parameters">time limit</a>, it can still return a solution, with <a class="ad-cite" href="https://developers.google.com/optimization/cp/cp_solver" title="OR-Tools CP-SAT solver">a status</a> saying whether it is proven optimal or only feasible. Its costs are a heavier dependency and less predictable solve times than C.</p>
+<p><strong>E. Vehicle routing solver.</strong> Tools such as <a class="ad-cite" href="https://github.com/VROOM-Project/vroom" title="VROOM">VROOM</a> are built to order several stops per vehicle. Our journeys have a fixed pattern, so that power adds cost and no benefit.</p>
+<p><strong>F. Metaheuristics.</strong> Genetic algorithms, tabu search and similar methods can handle any constraint, but they need tuning, offer no proof of quality and are harder to reproduce and justify.</p>
+<h3 id="taking-the-future-into-account">Taking the future into account</h3>
+<p>The <a class="ad-cite" href="https://econpapers.repec.org/RePEc:eee:ejores:v:272:y:2019:i:1:p:1-23" title="Bélanger, Ruiz and Soriano, 2019">review by Bélanger, Ruiz and Soriano</a> treats location, relocation and dispatching as linked decisions under uncertainty, and that is the choice here.</p>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Uses forecasts</th>
+<th>Captures many incidents at once</th>
+<th>Fits a decision in seconds</th>
+<th>Needs dispatch history</th>
+<th>Explainable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Fixed reserve per zone</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+<td>No</td>
+<td>Very good</td>
+</tr>
+<tr>
+<td>2. Expected coverage formula</td>
+<td>Rates only</td>
+<td>No</td>
+<td>Yes</td>
+<td>No</td>
+<td>Good</td>
+</tr>
+<tr>
+<td>3. Scenarios inside the solver</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Unlikely at our scale</td>
+<td>No</td>
+<td>Fair</td>
+</tr>
+<tr>
+<td>4. Value table from simulated scenarios</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes, computed in advance</td>
+<td>No</td>
+<td>Good</td>
+</tr>
+<tr>
+<td>5. Learned policy (dynamic programming or reinforcement learning)</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes, once trained</td>
+<td>Yes</td>
+<td>Weak</td>
+</tr>
+</tbody>
+</table>
+<p><strong>1. Fixed reserve.</strong> This was the first draft of this model. It is simple, but it holds the same units on a calm day and on the worst day of the year, so it is not informed by anything. It stays only as the agency minimum.</p>
+<p><strong>2. Expected coverage.</strong> <a class="ad-cite" href="https://econpapers.repec.org/RePEc:inm:ortrsc:v:17:y:1983:i:1:p:48-70" title="Daskin, 1983">Daskin's model</a> uses a system-wide probability that a unit is busy to value extra units in an area. It is cheap and has a clear formula, but it does not capture the wildfire days when many incidents arrive together.</p>
+<p><strong>3. Scenarios inside the solver.</strong> The most exact form: one solve covers the current choice and its consequences in every scenario. Each scenario copies part of the model, so it is unlikely to fit a decision of a few seconds at the NFR-PERF-2 scale.</p>
+<p><strong>4. Value table from simulated scenarios.</strong> It keeps most of the benefit of 3 by doing the slow work in advance. Computing answers ahead of the decision has precedent: <a class="ad-cite" href="https://www.bohrium.com/paper-details/a-dynamic-model-and-parallel-tabu-search-heuristic-for-real-time-ambulance-relocation/813117794705997825-2746" title="Gendreau, Laporte and Semet, 2001">Gendreau, Laporte and Semet</a> precompute redeployment scenarios for real-time ambulance relocation. It values each unit type and zone separately, so it can miss effects between neighbouring zones.</p>
+<p><strong>5. Learned policy.</strong> Research shows the gains can be real, and also that they have a price. In a simulated Dutch region, <a class="ad-cite" href="https://ideas.repec.org/a/kap/hcarem/v20y2017i4d10.1007_s10729-016-9368-0.html" title="Jagtenberg, Bhulai and van der Mei, 2017">Jagtenberg et al.</a> reduced late arrivals by 18% against the closest idle unit, but average response time rose by 37%, and the authors do not claim that their heuristic is preferable in practice. On Vienna data, <a class="ad-cite" href="https://econpapers.repec.org/RePEc:eee:ejores:v:219:y:2012:i:3:p:611-621" title="Schmid, 2012">Schmid</a> reported average response time falling from 4.60 to 4.01 min. These methods need detailed dispatch history, which the project does not have, and they are the hardest to justify to an operator. The simulator built for approach 4 could train one later if real data appears.</p>
+<h3 id="routing">Routing</h3>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Runs offline</th>
+<th>Travel time matrix</th>
+<th>Avoids areas at request time</th>
+<th>License</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a class="ad-cite" href="https://github.com/valhalla/valhalla" title="Valhalla">Valhalla</a></td>
+<td>Yes</td>
+<td>Yes</td>
+<td><a class="ad-cite" href="https://valhalla.github.io/valhalla/api/route/api-reference/" title="Valhalla route API">Yes, on routes</a>; <a class="ad-cite" href="https://valhalla.github.io/valhalla/api/matrix/" title="Valhalla matrix API">not documented for the matrix</a></td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><a class="ad-cite" href="https://github.com/Project-OSRM/osrm-backend" title="OSRM">OSRM</a></td>
+<td>Yes</td>
+<td>Yes, very fast</td>
+<td>No. Closures need a <a class="ad-cite" href="https://github.com/Project-OSRM/osrm-backend/wiki/Traffic" title="OSRM traffic updates">data update and reload</a></td>
+<td>BSD-2-Clause</td>
+</tr>
+<tr>
+<td><a class="ad-cite" href="https://github.com/graphhopper/graphhopper" title="GraphHopper">GraphHopper</a></td>
+<td>Yes</td>
+<td>The Matrix API is a commercial product</td>
+<td>Not assessed</td>
+<td>Apache-2.0</td>
+</tr>
+<tr>
+<td><a class="ad-cite" href="https://access.crunchydata.com/documentation/pgrouting/" title="pgRouting manual">pgRouting</a></td>
+<td>Yes</td>
+<td>Yes, inside the database</td>
+<td>Yes, through the query</td>
+<td>GPL-2.0</td>
+</tr>
+<tr>
+<td>HERE cloud API</td>
+<td>No</td>
+<td>Not assessed</td>
+<td>Not assessed</td>
+<td>Proprietary. Not the chosen direction in <a href="../../ms3-construction/data-source-licenses/">Data source licenses</a></td>
+</tr>
+</tbody>
+</table>
+<p>The deciding factor is safety during a crisis. A route that crosses another active fire is worse than a slower one, and the areas to avoid change from minute to minute. Valhalla accepts them with each route request, while OSRM has to process a data update and reload.</p>
+<p>pgRouting would add no new service, but it would put heavy route calculations in the database that stores the operational records. GraphHopper's open-source engine does not include the matrix we would rely on.</p>
+<h2 id="decision">Decision</h2>
+<p>We will implement <strong>approach D for dispatch, approach 4 for the future value, and Valhalla for routing</strong>, with approach B as the fallback. Approach A and an uninformed version of B are kept as evaluation baselines.</p>
+<ul>
+<li><strong>It is informed.</strong> Forecasts change recommendations through a single, visible number, and that also holds for the fallback.</li>
+<li><strong>It fits the problem.</strong> Journeys follow a fixed pattern, so assignment is the right shape. The two loops separate what must be fast from what must look ahead.</li>
+<li><strong>It widens prediction.</strong> Every model reports the same outputs, so adding a cause means adding a model, without changing the engine or the method.</li>
+<li><strong>It can justify itself.</strong> For example: "Engine 2 arrives in 9 min. The closer engine 1 is the last one in its zone, where more fires are forecast by 18:00." This meets the justification in FR-REC-1 and supports the <a href="../../ms3-construction/gdpr-compliance/">human oversight and logging</a> expected of a high-risk system under the AI Act.</li>
+<li><strong>It limits the harm of a bad forecast.</strong> Confirmed demand comes first, the delay limit caps any extra wait, and weak forecasts count for less.</li>
+<li><strong>It works for any agency.</strong> Each agency runs its own instance, with its own rules, on the same engine. The general models arrive pre-trained and are refined locally, and a specialist plugin can add to them without changing the core.</li>
+<li><strong>It works offline.</strong> Solver, simulator, routing and road data all run on-premises (NFR-AVL-3).</li>
+</ul>
+<p>The trade-offs accepted are a larger system than a single solver, a value table that approximates effects between zones, models that can differ from one agency to another after local refinement, and solve times that vary. An agency that must send the closest unit can set a delay limit of zero, which reduces the benefit for that agency.</p>
+<h3 id="how-a-recommendation-is-produced">How a recommendation is produced</h3>
+<p><strong>Fast loop</strong>, on a new validated incident, a changed status, an operator decision or a short periodic refresh:</p>
+<ol>
+<li>Read the snapshot and compute demand, anticipated slots and surplus units.</li>
+<li>Keep the nearest eligible assets for each slot, by straight-line distance.</li>
+<li>Ask Valhalla for travel times between them, then apply the correction.</li>
+<li>Build the costs using the latest value table, and compute the fallback result.</li>
+<li>Run CP-SAT under its time limit, starting from the fallback result.</li>
+<li>Request the full route for each chosen pair, avoiding the affected areas. If its time differs clearly from the matrix or no route exists, update the cost and solve once more.</li>
+<li>Store the recommendation with its items, justification, route and arrival estimate, and show it to the operator.</li>
+</ol>
+<p><strong>Slow loop</strong>, every few minutes and on a new forecast:</p>
+<ol>
+<li>Draw scenarios from the predictive engine, or from historical rates if it is unavailable.</li>
+<li>Simulate them with the fallback policy to build the value table.</li>
+<li>Publish the table with its forecast version and generation time.</li>
+<li>Propose repositioning moves when their gain justifies them.</li>
+</ol>
+<h3 id="when-something-fails">When something fails</h3>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The solver reaches its time limit</td>
+<td>The best solution so far is used and marked as not proven optimal</td>
+</tr>
+<tr>
+<td>The solver fails</td>
+<td>The informed fallback is used and marked as such</td>
+</tr>
+<tr>
+<td>The forecast is missing or out of date</td>
+<td>The table falls back to historical rates, and then to agency minimums, and the recommendation says which basis it used</td>
+</tr>
+<tr>
+<td>The slow loop stops</td>
+<td>The last table is used until it expires, and the failure is shown</td>
+</tr>
+<tr>
+<td>The routing service fails, or no route exists</td>
+<td>Straight-line estimates are used, marked as estimates, and the reason is shown (UC-13)</td>
+</tr>
+<tr>
+<td>An external forecast source fails</td>
+<td>The average uses the remaining sources and shows which were used</td>
+</tr>
+<tr>
+<td>An agency's rules have not been validated</td>
+<td>Recommendations are marked as using unvalidated rules</td>
+</tr>
+<tr>
+<td>Another agency's information is out of date or has not arrived</td>
+<td>Past the age limit it no longer reduces demand, and the recommendation warns that the same need could be covered twice</td>
+</tr>
+<tr>
+<td>A sent event is not delivered</td>
+<td>It stays queued, the sender sees that it was not delivered, and it can be exported as a signed file</td>
+</tr>
+<tr>
+<td>A plugin is missing, slow or failing</td>
+<td>The engine continues with core data and says that the plugin's input was not applied. Its cause falls back to historical rates</td>
+</tr>
+<tr>
+<td>The whole engine fails</td>
+<td>The failure is shown and the operator continues manually (NFR-AVL-2, UC-06)</td>
+</tr>
+<tr>
+<td>Not enough units</td>
+<td>Unfilled slots are shown as unmet demand</td>
+</tr>
+<tr>
+<td>A unit changes state before the decision</td>
+<td>The recommendation is checked again when accepted, and replaced if no longer valid</td>
+</tr>
+</tbody>
+</table>
+<h3 id="keeping-it-fast">Keeping it fast</h3>
+<p>Without a shortlist, the worst case in NFR-PERF-2 means 1 250 000 asset and incident pairs. With 20 candidates per slot and, for example, 3 slots per incident, dispatch has at most 30 000 variables, plus up to 2500 for the unit counts. A real run would usually have far fewer, because many incidents already have their units. The solver then proves optimality only within the shortlist, and a straight-line shortlist can miss a closer unit by road, which the evaluation must measure.</p>
+<p>The value table is computed only for counts close to the current ones, which keeps the number of simulations manageable.</p>
+<p>Recommendations also need to be stable, because an operator cannot review a suggestion that changes every few seconds. A pending recommendation is replaced only if the situation changed or the new one improves the cost by more than a set margin.</p>
+<h2 id="conditions-on-this-decision">Conditions on this decision</h2>
+<p>The implementation starts with a short technical check. These targets are proposals, and if one fails the listed response applies.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Target</th>
+<th>If it fails</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dispatch solve time at NFR-PERF-2 scale on control room hardware</td>
+<td>Under 2 s, 95% of runs</td>
+<td>Reduce the shortlist, then use the informed fallback for the largest cases</td>
+</tr>
+<tr>
+<td>Time from trigger to recommendation</td>
+<td>Under 5 s, 95% of runs</td>
+<td>Same as above, and review the route confirmation step</td>
+</tr>
+<tr>
+<td>Slow loop time</td>
+<td>Under 60 s, 95% of runs</td>
+<td>Fewer scenarios, or coarser zones such as districts</td>
+</tr>
+<tr>
+<td>Stability of the value table</td>
+<td>Same recommendation with a different random seed in at least 95% of test cases</td>
+<td>Increase the number of scenarios</td>
+</tr>
+<tr>
+<td><a class="ad-cite" href="https://valhalla.github.io/valhalla/api/route/api-reference/" title="Valhalla route API"><code>exclude_polygons</code></a> on routes, given <a class="ad-cite" href="https://github.com/valhalla/valhalla/issues/4659" title="Valhalla issue 4659">reports of it being ignored</a> in some versions</td>
+<td>Routes never cross an avoided area in our tests, including large areas</td>
+<td>Use OSRM and apply closures through data updates</td>
+</tr>
+<tr>
+<td>Whether the matrix respects avoided areas</td>
+<td>Known and documented</td>
+<td>Keep the route confirmation step for every chosen pair</td>
+</tr>
+<tr>
+<td>Repeatable results: same input, same output</td>
+<td>Identical with one solver worker and a fixed seed, using <a class="ad-cite" href="https://groups.google.com/g/or-tools-discuss/c/ZGj5vhhZX48" title="OR-Tools discussion on deterministic runs">deterministic model building</a></td>
+<td>Store the full input and the result, so a decision can still be audited</td>
+</tr>
+<tr>
+<td>Shortlist quality</td>
+<td>Same result as the full candidate set in at least 95% of test scenarios</td>
+<td>Increase the shortlist or use road-based shortlisting</td>
+</tr>
+</tbody>
+</table>
+<h3 id="evaluation-plan">Evaluation plan</h3>
+<p>Each policy runs per agency in the same simulator, on synthetic incidents and fleets with light, major and saturated demand, and with forecasts of varying quality.</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>What it tells us</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Closest available unit</td>
+<td>The benchmark most people expect</td>
+</tr>
+<tr>
+<td>Greedy, no forecast</td>
+<td>The value of ordering by severity</td>
+</tr>
+<tr>
+<td>CP-SAT, no forecast</td>
+<td>The value of solving conflicts between incidents</td>
+</tr>
+<tr>
+<td>Greedy, with forecast</td>
+<td>The value of forecasts without the solver</td>
+</tr>
+<tr>
+<td>CP-SAT, with forecast</td>
+<td>The chosen approach</td>
+</tr>
+<tr>
+<td>CP-SAT, with perfect knowledge of the future</td>
+<td>The most that better forecasts could add</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unmet demand, weighted by severity</td>
+<td>Whether more needs are served</td>
+</tr>
+<tr>
+<td>First-unit arrival, average and 95th percentile</td>
+<td>Speed of response</td>
+</tr>
+<tr>
+<td>Share of arrivals after the target</td>
+<td>Reliability</td>
+</tr>
+<tr>
+<td>Worst-served incident</td>
+<td>Whether lower-severity incidents are being sacrificed</td>
+</tr>
+<tr>
+<td>Units held back or moved for demand that never came</td>
+<td>The cost of a wrong forecast</td>
+</tr>
+<tr>
+<td>Decision regret against perfect knowledge</td>
+<td>Whether a better forecast is really a better decision</td>
+</tr>
+<tr>
+<td>Solve time and share of proven optimal results</td>
+<td>Whether it is fit for live use</td>
+</tr>
+</tbody>
+</table>
+<p>Each capability stays only if it improves on the simpler policy without an unacceptable loss elsewhere. The <a class="ad-cite" href="https://ideas.repec.org/a/kap/hcarem/v20y2017i4d10.1007_s10729-016-9368-0.html" title="Jagtenberg, Bhulai and van der Mei, 2017">37% rise in average response time</a> in the study above is the kind of cost to look for. Results from synthetic data cannot be presented as real operational performance.</p>
+<p>The same simulator can serve the scenarios in US-12 and US-13 (FR-PRD-2, FR-PRD-3), and it never touches live data.</p>
+<h2 id="impact-on-requirements-and-data-model">Impact on requirements and data model</h2>
+<p>These changes are proposed and have not been applied yet.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Proposed change</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-REC-1</td>
+<td>Extend to reassign, reposition and anticipate, not only assign and release</td>
+<td>The model recommends all of them</td>
+</tr>
+<tr>
+<td>New requirement</td>
+<td>Each recommendation shows the basis of its forecast, its version and its confidence</td>
+<td>Operators must be able to weigh a forecast</td>
+</tr>
+<tr>
+<td>New requirement</td>
+<td>Every task is linked to an event. Events and task updates are sent manually by an operator to agencies with an agreement, and an agency can join an event it received without having a task</td>
+<td>The agreed rule for sharing between agencies</td>
+</tr>
+<tr>
+<td>New requirement</td>
+<td>Recommendation latency, with the targets above once confirmed</td>
+<td>No requirement covers it today</td>
+</tr>
+<tr>
+<td>Prediction</td>
+<td>Add demand, escalation, duration and combined external forecast types, with uncertainty, zone, cause and the model or sources that produced it</td>
+<td>Today it covers progression and risk areas, as output of the AI engine only</td>
+</tr>
+<tr>
+<td>Asset type</td>
+<td>Agree the actual values, and add travel mode and speed per type</td>
+<td>Profiles and estimates depend on them</td>
+</tr>
+<tr>
+<td>Incident type and severity</td>
+<td>Agree the actual values</td>
+<td>Profiles depend on them</td>
+</tr>
+<tr>
+<td>Demand profile (new)</td>
+<td>Slots per agency, incident type and severity, with accepted unit types and targets</td>
+<td>Demand is not modelled today</td>
+</tr>
+<tr>
+<td>Value table (new)</td>
+<td>Value per zone, type and count, with forecast version and generation time</td>
+<td>Each decision must be reproducible</td>
+</tr>
+<tr>
+<td>Plugin contract (new)</td>
+<td>Exclusions, added costs, added slots, item details, specialist forecasts and new data sources, with the plugin and reason recorded</td>
+<td>Plugins can refine recommendations and bring in data while the core never references them</td>
+</tr>
+<tr>
+<td>Zone minimum (new)</td>
+<td>Minimum per agency, zone and unit type</td>
+<td>Constraint S1</td>
+</tr>
+<tr>
+<td>Agency model settings (new, versioned)</td>
+<td>Weights, limits, rules and shortlist size, per agency</td>
+<td>Each decision must be reproducible</td>
+</tr>
+<tr>
+<td>Event (new)</td>
+<td>Identifier shared between instances, linked to each agency's incident, with who sent it, who received it and who joined</td>
+<td>Sharing works per event, and joining does not require a task</td>
+</tr>
+<tr>
+<td>Partner agency (new)</td>
+<td>Agencies with an agreement, with their key and the agreement reference</td>
+<td>Only these can exchange events</td>
+</tr>
+<tr>
+<td>Exchange log (new)</td>
+<td>Each send, delivery and acceptance</td>
+<td>Accountability for every exchange</td>
+</tr>
+<tr>
+<td>Assignment, Order</td>
+<td>Require a link to an event</td>
+<td>Operators must link every task, and an accepted recommendation carries the link</td>
+</tr>
+<tr>
+<td>Recommendation</td>
+<td>Add a "superseded" status, solver result, method used and settings version</td>
+<td>Items are immutable, so replaced recommendations must stay in the log (US-8)</td>
+</tr>
+<tr>
+<td>Recommendation Item</td>
+<td>Add reassign and reposition actions, the slot or destination, whether it is anticipated, whether the time was routed or estimated, and any plugin details</td>
+<td>The operator must see what is proposed and how reliable it is</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks-and-limits">Risks and limits</h2>
+<ul>
+<li><strong>Forecast errors.</strong> A wrong forecast can hold a unit back or move it for nothing. The priority of confirmed demand, the delay limit, the blending with historical rates and the operator's decision all limit this, but they do not remove it.</li>
+<li><strong>Coordination between agencies.</strong> Each model recommends only its own agency's units, and it knows about other agencies only through what their operators have sent. During a busy incident manual updates may lag behind reality, and competing demand on other events stays invisible. Operators remain responsible for that coordination.</li>
+<li><strong>Sharing between instances.</strong> The mailbox service, the keys and the agreements are a proposal and have not been built. The mailbox still sees which instances exchange messages and when. All of this must be covered by the threat model, which assumes today that instances are independent. Sending does not replace the need for a legal basis, to be covered in the <a href="../../ms3-construction/gdpr-compliance/">GDPR compliance analysis</a>.</li>
+<li><strong>Local refinement.</strong> Instances with little data gain little from refinement, and models can behave differently from one instance to another. Specialist models may have to be pre-trained on synthetic data, because the restricted data is not available for training before deployment.</li>
+<li><strong>Equal trust in sources.</strong> Averaging assumes that all forecast sources are equally accurate. Sources can also share the same underlying weather models, so agreement between them is not always independent confirmation.</li>
+<li><strong>Biased history.</strong> Past dispatches reflect past decisions and shortages, and the history available to the project depends on which connectors exist. Forecasts for incident types with little data will start weak.</li>
+<li><strong>Simplifications without plugins.</strong> The core ignores traffic, crew limits, fuel and patient transport, and treats aircraft like any other unit with a straight-line estimate. Recommendations can therefore suggest a unit that cannot really do the job, and the operator is responsible for catching that. The recommendation must make clear what was not considered.</li>
+<li><strong>Assumed parameters.</strong> Weights, profiles, delay limits and minimums need practitioner review before results mean anything operationally.</li>
+<li><strong>Default travel times.</strong> Valhalla's <a class="ad-cite" href="https://valhalla.github.io/valhalla/api/route/api-reference/" title="Valhalla route API">documented costing options</a> include no emergency vehicle profile, so arrival estimates need calibration and are shown as estimates.</li>
+<li><strong>Local knowledge.</strong> OpenStreetMap can be incomplete on rural and forest roads, and a closed road may not be known at all. This is one reason the operator decides.</li>
+<li><strong>Fairness.</strong> Severity weights and future value can leave smaller incidents or quieter zones waiting, so the worst-served incident is measured explicitly.</li>
+<li><strong>Specialist data.</strong> Offence and health data stay in the plugin's own database, and the core adds no new personal data. Forecasts built on that data, even when aggregated, need their own assessment in the <a href="../../ms3-construction/gdpr-compliance/">GDPR compliance analysis</a>, as does any plugin that brings crew or patient data or video.</li>
+<li><strong>Regulation.</strong> Dispatch recommendations are expected to be high-risk under the AI Act (see the <a href="../../ms3-construction/gdpr-compliance/">same analysis</a>). OpenStreetMap data requires attribution under the ODbL (see <a href="../../ms3-construction/data-source-licenses/">Data source licenses</a>).</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<p>The online documentation and articles were consulted on 4 November 2026. For the research articles, the abstracts were read.</p>
+<ul>
+<li>Bélanger, Ruiz and Soriano, <a class="ad-cite" href="https://econpapers.repec.org/RePEc:eee:ejores:v:272:y:2019:i:1:p:1-23" title="Bélanger, Ruiz and Soriano, 2019">Recent optimization models and trends in location, relocation, and dispatching of emergency medical vehicles</a>, European Journal of Operational Research 272(1), 2019.</li>
+<li>Daskin, <a class="ad-cite" href="https://econpapers.repec.org/RePEc:inm:ortrsc:v:17:y:1983:i:1:p:48-70" title="Daskin, 1983">A maximum expected covering location model: formulation, properties and heuristic solution</a>, Transportation Science 17(1), 1983.</li>
+<li>Elmachtoub and Grigas, <a class="ad-cite" href="https://arxiv.org/pdf/1710.08005" title="Elmachtoub and Grigas, 2022">Smart "predict, then optimize"</a>, Management Science 68(1), 2022.</li>
+<li>Gendreau, Laporte and Semet, <a class="ad-cite" href="https://www.bohrium.com/paper-details/a-dynamic-model-and-parallel-tabu-search-heuristic-for-real-time-ambulance-relocation/813117794705997825-2746" title="Gendreau, Laporte and Semet, 2001">A dynamic model and parallel tabu search heuristic for real-time ambulance relocation</a>, Parallel Computing 27(12), 2001.</li>
+<li>Jagtenberg, Bhulai and van der Mei, <a class="ad-cite" href="https://ideas.repec.org/a/kap/hcarem/v20y2017i4d10.1007_s10729-016-9368-0.html" title="Jagtenberg, Bhulai and van der Mei, 2017">Dynamic ambulance dispatching: is the closest-idle policy always optimal?</a>, Health Care Management Science 20(4), 2017.</li>
+<li>Kleywegt, Shapiro and Homem-de-Mello, <a class="ad-cite" href="https://edoc.hu-berlin.de/18452/8871" title="Kleywegt, Shapiro and Homem-de-Mello, 2002">The sample average approximation method for stochastic discrete optimization</a>, SIAM Journal on Optimization 12(2), 2002.</li>
+<li>Schmid, <a class="ad-cite" href="https://econpapers.repec.org/RePEc:eee:ejores:v:219:y:2012:i:3:p:611-621" title="Schmid, 2012">Solving the dynamic ambulance relocation and dispatching problem using approximate dynamic programming</a>, European Journal of Operational Research 219(3), 2012.</li>
+<li>Crouse, On implementing 2D rectangular assignment algorithms, IEEE Transactions on Aerospace and Electronic Systems 52(4), 2016, as cited in the <a class="ad-cite" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.linear_sum_assignment.html" title="SciPy linear_sum_assignment">SciPy documentation</a>.</li>
+<li>Google OR-Tools: <a class="ad-cite" href="https://developers.google.com/optimization/cp/cp_solver" title="OR-Tools CP-SAT solver">CP-SAT solver</a>, <a class="ad-cite" href="https://github.com/google/or-tools/blob/stable/ortools/sat/docs/solver.md" title="CP-SAT solver parameters">solver parameters and time limits</a>.</li>
+<li>Valhalla: <a class="ad-cite" href="https://github.com/valhalla/valhalla" title="Valhalla">project</a>, <a class="ad-cite" href="https://valhalla.github.io/valhalla/api/route/api-reference/" title="Valhalla route API">route API</a>, <a class="ad-cite" href="https://valhalla.github.io/valhalla/api/matrix/" title="Valhalla matrix API">matrix API</a>.</li>
+<li>OSRM: <a class="ad-cite" href="https://github.com/Project-OSRM/osrm-backend" title="OSRM">project</a>, <a class="ad-cite" href="https://github.com/Project-OSRM/osrm-backend/wiki/Traffic" title="OSRM traffic updates">traffic updates</a>.</li>
+<li><a class="ad-cite" href="https://github.com/graphhopper/graphhopper" title="GraphHopper">GraphHopper</a>, <a class="ad-cite" href="https://access.crunchydata.com/documentation/pgrouting/" title="pgRouting manual">pgRouting</a>, <a class="ad-cite" href="https://github.com/VROOM-Project/vroom" title="VROOM">VROOM</a>.</li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../occurrence-risk/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Occurrence risk forecast">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Occurrence risk forecast
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../dispatch-recommendations/" class="md-footer__link md-footer__link--next" aria-label="Next: Dispatch recommendations">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Dispatch recommendations
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 Ad Omnia · University of Aveiro · <a href="../../../privacy/">Privacy</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/Ad-Omnia" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.indexes", "navigation.footer", "toc.follow", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/home.js"></script>
+      
+        <script src="../../../javascripts/nav.js"></script>
+      
+        <script src="../../../javascripts/deck.js"></script>
+      
+        <script src="../../../javascripts/minutes.js"></script>
+      
+        <script src="../../../javascripts/videos.js"></script>
+      
+        <script src="../../../javascripts/theme.js"></script>
+      
+        <script src="../../../javascripts/cite.js"></script>
+      
+    
+  </body>
+</html>
