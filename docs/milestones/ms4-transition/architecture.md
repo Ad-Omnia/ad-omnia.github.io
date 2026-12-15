@@ -1,6 +1,6 @@
 ---
 date: 2026-12-08
-order: 2
+order: 1
 description: Architecture as built at MS4, with the changes since the MS2 design, the isolation boundaries and the tech stack
 ---
 

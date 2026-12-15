@@ -1,7 +1,7 @@
 ---
 title: Resource allocation and routing
 date: 2026-11-04
-order: 1
+order: 14
 description: Formal problem behind the tactical recommendation engine, the approaches compared and the decision
 ---
 

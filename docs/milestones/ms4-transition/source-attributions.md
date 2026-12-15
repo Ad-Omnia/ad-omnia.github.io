@@ -1,6 +1,6 @@
 ---
 date: 2026-12-06
-order: 13
+order: 7
 description: The attribution each data source requires, how it travels from the plugin manifest to the COP and the public application, and how to add one
 ---
 

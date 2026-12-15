@@ -1,6 +1,6 @@
 ---
 date: 2026-12-06
-order: 12
+order: 6
 description: What changed about each external data source after the data source licenses milestone, with dates and where each fact came from
 ---
 

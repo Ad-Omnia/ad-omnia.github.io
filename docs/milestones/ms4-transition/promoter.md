@@ -1,3 +1,7 @@
+---
+order: 3
+---
+
 # Promoter: design notes
 
 The Promoter copies data from the Real Time DB into the Global DB every 2 s and emits a change event for each real change (FR-ING-3).

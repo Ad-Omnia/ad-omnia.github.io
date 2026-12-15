@@ -1,7 +1,7 @@
 ---
 title: AI monitoring and retraining
 date: 2026-11-17
-order: 4
+order: 12
 description: How the forecasts are checked against what happened once they are in use, and when and how the models are retrained
 ---
 

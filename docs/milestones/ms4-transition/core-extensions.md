@@ -1,5 +1,6 @@
 ---
 date: 2026-12-06
+order: 4
 description: Entities that the core adds to the Global DB after the data model milestone
 ---
 

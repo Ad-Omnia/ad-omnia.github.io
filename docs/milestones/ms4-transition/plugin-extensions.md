@@ -1,5 +1,6 @@
 ---
 date: 2026-12-06
+order: 5
 description: Entities that connector plugins add to the data model, outside the core
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Dispatch recommendations
 date: 2026-12-06
-order: 7
+order: 15
 description: The minimal version of the tactical recommendation engine, which suggests the units to send to an incident, and its limits
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Prediction API
 date: 2026-11-17
-order: 3
+order: 11
 description: The contract between the CoreAPI and the AI service for incident progression forecasts
 ---
 

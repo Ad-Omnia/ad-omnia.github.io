@@ -3,7 +3,7 @@ title: Public Incident Fields
 nav_title: Public incident fields
 description: Which incident and warning data citizens can see in the public app, how an incident becomes public, and how a private instance publishes it
 group: Data & API
-order: 1
+order: 9
 date: 2026-11-22
 hide:
   - navigation

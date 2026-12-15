@@ -1,6 +1,6 @@
 ---
 date: 2026-12-06
-order: 9
+order: 2
 description: How a data connector plugs into the ingestion worker, what the contract guarantees, how its data reaches the API, and how to write a new one
 ---
 
