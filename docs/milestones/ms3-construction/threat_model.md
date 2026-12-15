@@ -1,5 +1,5 @@
 ---
-date: 2026-11-01
+date: 2026-11-22
 order: 8
 description: Threat model - data flows, trust boundaries, threats and residual risks
 ---
@@ -20,12 +20,12 @@ This document is the threat model of the Ad Omnia platform. It identifies how da
 - **The architecture is public.** All project documentation is published, so the model assumes an attacker knows every component, flow and technology choice. No control depends on the design being secret.
 - **Two deployments.** The architecture diagram shows a single backend, but the platform is deployed twice: a private application and a public application on the internet. Data flows only from private to public, and the private application accepts no inbound connection from the public side.
 - **Private instances are locally hosted.** Every private application instance is hosted locally where it is used and accessed only locally; there is no remote access. Instances are independent of each other, and all of them push to the single public deployment.
-- **Minimal public side.** The public deployment has its own database, which holds only the published state (validated incidents and public warnings); operational data never reaches it. It runs two separate processes: a read-only API for citizens and a write-only publish endpoint for private instances, each with a database account limited to what it needs. Private instances never connect to the public database directly.
+- **Minimal public side.** The public deployment has its own database, which holds only the published state (validated incidents and public warnings); operational data never reaches it. It runs two separate processes from the same code, each with its own entry point: a read-only API for citizens and a write-only publish endpoint for private instances, each with a database account limited to what it needs. Private instances never connect to the public database directly.
 - **Stations authenticate by license.** Each station uses a software license, stored in the User table as a slow, salted hash. In this initial phase, licenses are issued by the project team.
-- **Plugins are untrusted.** Plugins run in a sandbox and reach the core only through the plugin broker. Plugins only expose data; they provide no user interface or frontend code, and the web application renders their data with its own components.
+- **Plugins are untrusted.** Plugins run in a sandbox and reach the core only through the plugin broker. Plugins only expose data; they provide no user interface or frontend code, and the web application renders their data with its own components. Temporarily, web plugins also have pages that run in sandboxed iframes, each on its own origin, where the application's session cookie never reaches; their static files are the only route of the private application served without a session. This will be removed when plugins go back to only exposing data.
 - **External data enters through the ingestion worker.** External sources are fetched by the ingestion worker, outside the plugin sandbox.
 - **Prediction modules are internal.** The AI service's specialized modules are developed by the project team and delivered with the platform; they are not installed from third parties.
-- **Prototype deployment.** In the academic prototype, the private and public deployments run on the same host. Docker networks reproduce the trust zones: no public container is attached to a private network, and CoreAPI publishes through the public proxy's host port, using the same path, HTTPS and API key as in a real deployment.
+- **Prototype deployment.** In the academic prototype, the private and public deployments run on the same host. Docker networks reproduce the trust zones: no public container is attached to a private network, and CoreAPI publishes through the public proxy's host port, using the same path, HTTPS and request signature as in a real deployment.
 
 ## Data Flow Diagram
 
@@ -132,7 +132,7 @@ Each flow that crosses a trust boundary (F1 to F6 and F14) is analyzed with STRI
 | F1-I3 | Information disclosure | Error messages or debug endpoints expose stack traces, versions or configuration. |
 | F1-D1 | Denial of service | A traffic peak or a DDoS attack during a major emergency makes the application unavailable when it is most needed. |
 | F1-D2 | Denial of service | Expensive filter combinations exhaust the public API or database. |
-| F1-E1 | Elevation of privilege | A vulnerability in Nginx, FastAPI or a dependency gives an attacker control of the public host. |
+| F1-E1 | Elevation of privilege | A vulnerability in Nginx, PHP (php-fpm, Slim) or a dependency gives an attacker control of the public host. |
 
 ### F2: Station ↔ private proxy → CoreAPI (TB2)
 
@@ -226,7 +226,7 @@ Each flow that crosses a trust boundary (F1 to F6 and F14) is analyzed with STRI
 
 The internal flows are not analyzed one by one, but two observations carry into the mitigations:
  
-- **F11 (CoreAPI ↔ AI service)** is an HTTPS API. TLS protects the traffic but does not identify the caller: if the AI service does not authenticate who calls it, any container that can reach it, including a compromised plugin (F5-E2), can run predictions or load modules.
+- **F11 (CoreAPI ↔ AI service)** is a plain HTTP API inside the private instance. Nothing in the connection identifies the caller: if the AI service did not authenticate who calls it, any container that can reach it, including a compromised ingestion worker (F4-E1) or plugin (F5-E2), could run predictions, send training data or load modules. The AI service therefore sits on an internal network shared only with CoreAPI, with no route to the internet, and requires a shared service token on every request except its health check (PT5). The token proves who calls but does not encrypt the traffic: mutual TLS between services is required before go-live (see [Production deployment](#production-deployment)).
 - **F8 and F9 (CoreAPI ↔ databases)** use credentials that, if shared with the ingestion worker or exposed to the plugin network, turn a compromise of those components into full database access (F4-E1, F5-E2, F14-T1).
 
 ## Priority Threats
@@ -271,7 +271,7 @@ Threats with a score of 6 or more are considered high risk. Related high-risk th
 | F2-I1 | 2 | 2 | 4 | - |
 | F2-I2 | 2 | 3 | 6 | PT3 |
 | F2-D1 | 2 | 3 | 6 | Other |
-| F2-D2 | 1 | 3 | 3 | - |
+| F2-D2 | 2 | 3 | 6 | PT10 |
 | F2-E1 | 2 | 3 | 6 | PT3 |
 | F2-E2 | 2 | 3 | 6 | Residual |
 | F3-S1 | 2 | 3 | 6 | PT2, Residual |
@@ -311,7 +311,7 @@ Threats with a score of 6 or more are considered high risk. Related high-risk th
 | F6-R1 | 2 | 1 | 2 | PT9 |
 | F6-I1 | 2 | 3 | 6 | PT5 |
 | F6-D1 | 2 | 3 | 6 | PT9 |
-| F6-E1 | 1 | 3 | 3 | - |
+| F6-E1 | 1 | 3 | 3 | PT9, Residual |
 | F14-S1 | 1 | 3 | 3 | PT10 |
 | F14-T1 | 1 | 3 | 3 | - |
 | F14-R1 | 2 | 1 | 2 | PT10 |
@@ -332,8 +332,8 @@ Priority threats are ordered by score. Among threats with the same score, those 
 | PT6 | False operational data from sources and plugins | F4-S1, F4-R1, F5-T1, F5-R1 | 6 |
 | PT7 | Audit and decision records altered | F2-T3, F2-R2 | 6 |
 | PT8 | Operational data published to citizens | F1-I1, F3-I1 | 6 |
-| PT9 | Compromised or faulty packages | F6-S1, F6-T1, F6-T2, F6-R1, F6-D1 | 6 |
-| PT10 | Weak license lifecycle | F14-S1, F14-R1, F14-I1, F14-D1 | 6 |
+| PT9 | Compromised or faulty packages | F6-S1, F6-T1, F6-T2, F6-R1, F6-D1, F6-E1 | 6 |
+| PT10 | Weak license lifecycle | F14-S1, F14-R1, F14-I1, F14-D1, F2-D2 | 6 |
  
 ### Mitigations
  
@@ -357,13 +357,15 @@ These measures handle traffic peaks and small-scale attacks. A large-scale DDoS 
  
 A false warning or incident reaches the public directly and can cause panic or put people at risk. With several independent private instances, the publish endpoint must know exactly which instance sends each message and what it is allowed to change.
  
-- **Per-instance key:** publishing is done automatically by CoreAPI, but the publish endpoint is reachable from the internet, so it must tell real instances apart from anyone else. Each instance's CoreAPI holds its own API key, generated by the project team and kept in the instance's configuration, never exposed to stations or the browser. The publish endpoint stores only a hash of each key and can revoke one instance without affecting the others (F3-S1, F3-I2).
-- **HTTPS only:** the publish endpoint accepts only HTTPS, so messages cannot be read or modified in transit (F3-T1).
-- **Ownership:** each published incident and warning belongs to the instance that created it; only that instance can update or end it (F3-E2), which also limits what a compromised instance can do (F3-T3).
-- **Versioning:** each published item has a version number that increases with every change, and the endpoint ignores messages with a version older than the one it already has (F3-T2).
-- **Publication log:** the endpoint records every message with the instance, the action and the time, so every change to the public state can be traced to an instance (F3-R1).
+- **Per-instance signing key:** publishing is done automatically by CoreAPI, but the publish endpoint is reachable from the internet, so it must tell real instances apart from anyone else. Each instance has its own Ed25519 key pair, generated on the instance's own machine; the secret key never leaves that machine and is never exposed to stations or the browser. The publish endpoint stores only the public key, so nothing stored on the public side can be used to publish (F3-S1, F3-I2). A key can be revoked without affecting other instances, and key ids are never reused.
+- **Signed requests:** every request is signed over its method, path, timestamp and the hash of its body, with a fixed prefix so that a signature made for anything else is never valid. Any change in transit invalidates the signature, and the endpoint accepts only HTTPS (F3-T1). Signatures older or newer than five minutes are refused.
+- **Uniform refusal:** every request that is not authenticated, whatever the reason, gets the same answer as a path that does not exist. The reason is written only to the server log.
+- **Ownership:** each published incident and warning belongs to the instance that created it, and is identified by a reference that the instance generates. Another instance's reference is treated as unknown, so only the owner can update or end an item (F3-E2), which also limits what a compromised instance can do (F3-T3). A warning can only refer to an active incident of the same instance.
+- **Versioning:** each published item has a version number that increases with every change, and the endpoint ignores messages whose version is not newer than the one it already has. An ended item is kept with its last version, so no old or repeated message can bring it back (F3-T2).
+- **Publication log:** the endpoint records every accepted message with the instance, the action, the item, the version, the outcome and the time, together with the signed message and its signature. Database triggers reject changes and deletions, and each entry can be verified again with the instance's public key, so every change to the public state can be traced to an instance (F3-R1).
+- **Separate process and account:** the publish endpoint runs in its own process, with a database account that can change data but not the schema. The read-only API's account can only read, so a compromise of the read-only API cannot change the published state.
 
-A leaked key still allows impersonating its instance until it is revoked; this is discussed in Residual Risks.
+A secret key stolen from an instance's machine still allows impersonating that instance until the key is revoked; this is discussed in Residual Risks.
 
 #### PT3: Unauthorized access to the local API
  
@@ -371,11 +373,12 @@ A leaked key still allows impersonating its instance until it is revoked; this i
  
 Being hosted locally does not protect the API from the station's own browser: any website open on the station can send requests to a local address, and DNS rebinding can make the browser treat a local address as the attacker's site.
  
-- **Deny by default:** the license check is applied to every route, including the plugin gateway and WebSocket connections; routes must opt out explicitly. An automated test lists all routes and confirms that each one rejects requests without a valid session.
+- **Deny by default:** every route requires a valid session; a route answers without one only if it is explicitly marked public. An automated test walks every route, including those of the plugin gateway, confirms that each one rejects requests without a valid session and that the public routes are exactly the reviewed ones (login, logout, health check, documentation and, temporarily, plugin files). The event stream (SSE) checks the session when it opens and again every minute, and closes when the session is no longer valid.
 - **Host validation:** the proxy rejects requests whose `Host` header is not the instance's expected name, which defeats DNS rebinding.
-- **Origin checks:** CORS allows only the application's own origin, never a wildcard, and WebSocket connections check the `Origin` header.
-- **Session protection:** after license authentication, the session is kept in a `HttpOnly`, `SameSite=Strict` cookie, and state-changing requests require a CSRF token.
+- **Origin checks:** CoreAPI sends no CORS headers, so browsers block every cross-origin read, and JSON bodies are only accepted with `Content-Type: application/json`, which an HTML form on another site cannot send. An automated test confirms that no other origin gets CORS permission.
+- **Session protection:** after license authentication, the session token (256 bits, stored only as a SHA-256 hash) is kept in a `__Host-` cookie with `HttpOnly`, `Secure` and `SameSite=Strict`, and every state-changing request requires a CSRF token, compared in constant time. Sessions expire after 7 days without use and 30 days in total, never after the license, and revoking or renewing a license ends its sessions at once.
 - **Network binding:** the proxy listens only on the interface the stations use, never on all interfaces.
+- **Client address:** the proxy forwards only the address of the connection (`X-Forwarded-For` set to `$remote_addr`), so a client cannot choose the address CoreAPI sees. An automated test sends a forged address through every proxied location.
 
 #### PT4: Script injection from untrusted data
  
@@ -398,7 +401,7 @@ A container on its own is not a sandbox. Plugin isolation depends on what the co
 - **Container hardening:** plugins run as a non-root user with a read-only filesystem, all capabilities dropped, `no-new-privileges`, the default seccomp profile and no access to the Docker socket.
 - **Resource limits:** each plugin has CPU, memory, process and disk limits, and the broker applies per-plugin rate limits and timeouts, so a slow plugin cannot block the core.
 - **Least-privilege data access:** each plugin declares in its manifest the data it needs, and the broker only serves that data. Each plugin has its own schema and database user in the Plugin DB.
-- **Separate service credentials:** the AI service only accepts requests from CoreAPI, authenticated with a service token, and each component (CoreAPI, ingestion worker, plugin broker) has its own database user with only the permissions it needs.
+- **Separate service credentials:** the AI service only accepts requests from CoreAPI. It sits on an internal Docker network shared only with CoreAPI, out of reach of the ingestion worker, the plugin broker and the plugins, and with no route to the internet, so external data only enters through the ingestion worker. Every request except its health check must carry a shared service token, compared in constant time; without it, or with a wrong one, the answer is the same 404 as a route that does not exist. The AI service refuses to start with a missing or weak token. Each component (CoreAPI, ingestion worker, plugin broker) has its own database user with only the permissions it needs.
 
 #### PT6: False operational data from sources and plugins
  
@@ -437,7 +440,7 @@ The public database holds only what is published, so operational data can only r
 
 #### PT9: Compromised or faulty packages
  
-**Threats:** F6-S1, F6-T1, F6-T2, F6-R1, F6-D1. **Risk:** 2 × 3 = 6.
+**Threats:** F6-S1, F6-T1, F6-T2, F6-R1, F6-D1, F6-E1. **Risk:** 2 × 3 = 6.
  
 Plugins, prediction modules and their dependencies are code that runs inside the instance. A malicious or faulty update can reach a control room that may be offline when a fix is needed.
  
@@ -445,24 +448,27 @@ Plugins, prediction modules and their dependencies are code that runs inside the
 - **Known sources:** plugins are installed only from the project's own repository, and each image is referenced by its digest, so a modified image is not installed under the same name.
 - **Explicit updates:** nothing updates automatically. Each installation or update is an explicit action, recorded with the version, digest, date and station.
 - **Rollback:** the previous version is kept, so a faulty update can be reverted locally without internet access.
+- **Safe loading of models and modules:** prediction models are stored only in formats that cannot run code when loaded (LightGBM text, JSON and CSV), and an automated test rejects loaders that can, such as pickle. A trained model reaches production only when a team member promotes it with a separate tool, which copies it and records the hash of every file, the snapshot, the person and the date in a registry (F6-R1). The AI service mounts the promoted models read-only and, before it starts, checks its code against the hashes taken when its image was built and the models against the registry; any mismatch stops it (F6-E1). Its container is read-only, with all capabilities dropped and `no-new-privileges`, so it can only write to its working data.
 
 #### PT10: Weak license lifecycle
  
-**Threats:** F14-S1, F14-R1, F14-I1, F14-D1. **Risk:** 2 × 3 = 6.
+**Threats:** F14-S1, F14-R1, F14-I1, F14-D1, F2-D2. **Risk:** 2 × 3 = 6.
  
-The license is the only authentication of the private application, and its issuance, delivery and revocation are not part of the architecture, so they are defined here.
+The license is the only authentication of the private application, and its issuance, delivery and revocation are not part of the architecture, so they are defined here. The lockout after failed logins (F2-D2) belongs here too: it protects the license, and it is also what could lock a legitimate station out.
  
-- **Strong licenses:** licenses are random values of at least 128 bits from a cryptographically secure generator, never derived from names or other public data, and are stored with Argon2id.
+- **Strong licenses:** each license has the form `ADO-<selector>-<secret>`: an 8-character selector, which is not secret and only finds the station, and a 130-bit secret from a cryptographically secure generator, stored only as an Argon2id hash. Licenses are never derived from names or other public data, are valid for one year and are renewed yearly.
+- **Uniform failures:** every failed login gets the same answer, whatever failed, and an unknown selector still costs an Argon2id verification, so neither the answer nor the response time reveals which part was wrong.
+- **Failed-attempt lockout:** after 3 failed logins from the same address within 15 minutes, the address is refused for the rest of that period without checking the license. The lockout is per address, never per license, so knowing a station's selector does not let anyone lock that station out; attempts during the lockout do not extend it, the login screen shows how long is left, and both limits are configurable. Attempts are recorded with the address, outcome and time, never the license. Stations that reach the instance through the same address share the lockout; in a control room, each station has its own address on the local network.
 - **Secure delivery:** licenses are delivered in person or through a channel separate from the one that identifies the station, never by plain email.
-- **Issuance register:** the project team keeps a register of every license issued and revoked, with the station, the date and who did it.
-- **Emergency recovery:** a documented procedure, which works without internet access, issues a replacement license locally, so a lost license does not leave a station without the system during an emergency.
+- **Issuance register:** licenses are issued, renewed and revoked with a command-line tool inside the CoreAPI container, which requires the name of the team member and records every operation in an append-only table, protected by a trigger against changes and deletion.
+- **Emergency recovery:** the same tool works without internet access, so a replacement license can be issued locally, and the application warns the station in the last 30 days of its license, so a renewal is asked for before the license expires.
 
 ### Other high-risk threats
  
 Some threats score 6 but are not part of a priority threat, because they are already handled by the platform's design or cannot be mitigated within it:
  
 - **Covered by the availability design:** F2-D1 (simulations and heavy searches run in the AI service and in background jobs with their own resource limits, separate from the COP), F3-D1 (publishing is asynchronous through a local queue, so a slow public side never blocks the private instance), F3-D2 and F4-D1 (the public application and the COP show the time of the last update and flag outdated data).
-- **Limited by the architecture:** F1-E1. A compromised public host has no path to private instances, and the read-only API's database account cannot change the published state. The host is kept patched and minimal, but an attacker in control of it could still show false data to citizens; this is treated as a residual risk.
+- **Limited by the architecture:** F1-E1. A compromised public host has no path to private instances, the read-only API's database account cannot change the published state, and the publish endpoint's account cannot change the schema or the publication log. The host is kept patched and minimal, but an attacker in control of it could still show false data to citizens; this is treated as a residual risk.
 - **Accepted:** F1-S1, F2-R1, F2-E2 and F4-I1 cannot be mitigated within the current design and are discussed in Residual Risks.
 
 ## Residual Risks
@@ -483,6 +489,7 @@ A residual risk is what remains after the mitigations of the priority threats, o
 | RR8 | Outbound requests reveal the control room | F4-I1 | 6 | 3 |
 | RR9 | Container escape through the shared kernel | F5-E1 | 3 | 3 |
 | RR10 | Audit chain rewritten with full database access | F2-T3 | 6 | 2 |
+| RR11 | Models and registry rewritten with host access | F6-E1 | 3 | 2 |
  
 ### Accepted risks
  
@@ -522,9 +529,9 @@ Caching, rate limiting and bounded queries handle traffic peaks and small attack
  
 **Threats:** F1-E1. **Score:** 6 → 3.
  
-A vulnerability in the proxy, FastAPI or a dependency could give an attacker control of the public host. The architecture prevents any path to private instances, and the read-only API cannot change the published state, but an attacker in control of the host could still show false data to citizens.
+A vulnerability in the proxy, PHP or a dependency could give an attacker control of the public host. The architecture prevents any path to private instances, and the read-only API cannot change the published state, but an attacker in control of the host could still show false data to citizens.
  
-- **Compensating controls:** the host runs only the public components, dependencies are pinned and scanned (PT9), and the published state can be restored from the private instances, which hold the original data.
+- **Compensating controls:** the host runs only the public components, dependencies are pinned and scanned (PT9), and the published state can be restored from the private instances, which hold the original data. The host holds no secret that lets anyone publish as an instance: it stores only public keys.
 
 #### RR6: Actions attributed to stations, not people
  
@@ -539,9 +546,9 @@ By design, the license identifies the station, not the person using it, so the a
  
 **Threats:** F3-S1. **Score:** 6 → 3.
  
-If an instance's API key leaks, anyone can publish as that instance until the key is revoked.
+If an instance's secret key is stolen from its machine, anyone can publish as that instance until the key is revoked.
  
-- **Compensating controls:** the key exists only in the instance's configuration and is never exposed to stations; ownership limits the attacker to the incidents and warnings of that instance; the publication log shows every change; and the key can be revoked without affecting other instances.
+- **Compensating controls:** the secret key exists only on the instance's machine, outside every repository, and is never exposed to stations; it cannot be obtained from the public side, which stores only public keys; ownership limits the attacker to the incidents and warnings of that instance; the publication log shows every change, signed; and the key can be revoked without affecting other instances, after which the instance gets a new key with a new key id.
 
 #### RR8: Outbound requests reveal the control room
  
@@ -568,9 +575,20 @@ Someone with full access to the database on the host can change an audit entry a
 - **Compensating controls:** this requires administrative access to the host, which the control room controls, and the API offers no way to change or delete records.
 - **Possible improvement:** CoreAPI can periodically send the latest audit hash to the publish endpoint, which stores it in its publication log. A rewrite of the chain would then no longer match the stored hash. The hash reveals nothing about the audit log's contents.
 
+#### RR11: Models and registry rewritten with host access
+
+**Threats:** F6-E1. **Score:** 3 → 2.
+
+The AI service checks its models against a registry kept on the same host, and runs the checks with its own code. Someone with administrative access to the host can replace a model together with its registry, or change the image before it starts.
+
+- **Compensating controls:** this requires administrative access to the host, which the control room controls; the AI service cannot write to its models or its code; and models are only loaded in formats that cannot run code, so a replaced model can skew forecasts but needs a flaw in the loader to run code.
+- **Possible improvement:** sign the registry with a key kept outside the instance, so a rewritten registry no longer verifies.
+
 ### Production deployment
 
-Some residual risks remain because of the academic context of the project, not because of the design. A production deployment should place the public application behind a provider with DDoS protection and a CDN (RR4), on a domain owned by the operating entity (RR1); replace instance API keys with per-instance certificates and mutual TLS (RR7); run plugins under a stronger sandbox, such as gVisor or separate virtual machines (RR9); and route outbound traffic through the operating entity's network (RR8).
+Some residual risks remain because of the academic context of the project, not because of the design. A production deployment should place the public application behind a provider with DDoS protection and a CDN (RR4), on a domain owned by the operating entity (RR1); keep each instance's secret key in hardware (a TPM or an HSM), so it cannot be copied from the machine, and add mutual TLS where the hosting allows it (RR7); run plugins under a stronger sandbox, such as gVisor or separate virtual machines (RR9); and route outbound traffic through the operating entity's network (RR8).
+
+One change is required before go-live, not only recommended: **mutual TLS between the services of each instance** (F11 and the other internal flows). Today the services talk plain HTTP on internal Docker networks, and the AI service identifies CoreAPI by a shared token. With mutual TLS, each service proves its identity with its own certificate, issued by a CA internal to the instance, and the traffic is encrypted even inside the host, so a stolen token alone is no longer enough to call the AI service.
 
 ### Out of scope
  
@@ -579,4 +597,3 @@ The security of the station hosts, their operating systems and the control room'
 ### Accepted low risks
  
 Threats with a score below 6 that are not part of a priority threat are accepted. They are addressed by general good practice (input validation, TLS, patching, least privilege) and are not tracked individually.
-
